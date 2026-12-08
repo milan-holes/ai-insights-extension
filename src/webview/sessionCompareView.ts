@@ -2,7 +2,7 @@ import * as vscode from 'vscode';
 import { Session } from '../types';
 import { computeContextRotScore } from '../core/contextRot';
 import { navCss, navTopbarHtml, navJs, NAV_COMMANDS, webviewAssets, WebviewAssets } from './navShared';
-import { designTokensCss } from './designSystem';
+import { designTokensCss, chartThemeScript } from './designSystem';
 
 interface CompareSessionData {
   id: string;
@@ -205,10 +205,10 @@ export class SessionCompareProvider {
     parts.push('.pill-title{font-size:0.88em;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}');
     parts.push('.pill-meta{font-size:0.75em;color:var(--text-secondary);}');
     parts.push('.pill-prov{display:inline-block;font-size:0.72em;padding:1px 6px;border-radius:3px;font-weight:600;margin-right:5px;}');
-    parts.push('.p-copilot{background:rgba(0,200,100,0.1);color:#00c864;}');
-    parts.push('.p-antigravity{background:rgba(240,147,251,0.1);color:#f093fb;}');
-    parts.push('.p-claudeCode{background:rgba(0,122,255,0.1);color:#007AFF;}');
-    parts.push('.p-codex{background:rgba(52,199,89,0.1);color:#34C759;}');
+    parts.push('.p-copilot{background:rgba(var(--emerald-rgb),0.1);color:var(--emerald);}');
+    parts.push('.p-antigravity{background:rgba(var(--pink-rgb),0.1);color:var(--pink);}');
+    parts.push('.p-claudeCode{background:rgba(var(--primary-rgb),0.1);color:var(--primary);}');
+    parts.push('.p-codex{background:rgba(var(--green-alt-rgb),0.1);color:var(--green-alt);}');
 
     // Comparison table
     parts.push('.cmp-table{width:100%;border-collapse:collapse;}');
@@ -226,7 +226,7 @@ export class SessionCompareProvider {
     parts.push('.bar-tracks{flex:1;display:flex;flex-direction:column;gap:4px;}');
     parts.push('.bar-track{display:flex;align-items:center;gap:8px;}');
     parts.push('.bar-track-label{font-size:0.72em;width:90px;flex-shrink:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}');
-    parts.push('.bar-bg{flex:1;height:8px;background:rgba(255,255,255,0.05);border-radius:4px;overflow:hidden;}');
+    parts.push('.bar-bg{flex:1;height:8px;background:rgba(var(--fg-rgb),0.05);border-radius:4px;overflow:hidden;}');
     parts.push('.bar-fill{height:100%;border-radius:4px;transition:width 0.4s ease;}');
     parts.push('.bar-val{font-family:var(--font-data);font-size:0.72em;color:var(--text-secondary);width:70px;text-align:right;flex-shrink:0;white-space:nowrap;}');
 
@@ -240,10 +240,10 @@ export class SessionCompareProvider {
 
     // Rot badges
     parts.push('.rot-badge{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:4px;font-size:0.82em;font-weight:600;}');
-    parts.push('.rot-healthy{background:rgba(0,200,100,0.1);color:#00c864;}');
-    parts.push('.rot-warning{background:rgba(255,159,10,0.12);color:#FF9F0A;}');
-    parts.push('.rot-stale{background:rgba(255,59,48,0.12);color:#FF3B30;}');
-    parts.push('.rot-na{background:rgba(255,255,255,0.04);color:rgba(193,198,215,0.4);}');
+    parts.push('.rot-healthy{background:rgba(var(--emerald-rgb),0.1);color:var(--emerald);}');
+    parts.push('.rot-warning{background:rgba(var(--orange-rgb),0.12);color:var(--orange);}');
+    parts.push('.rot-stale{background:rgba(var(--red-rgb),0.12);color:var(--red);}');
+    parts.push('.rot-na{background:rgba(var(--fg-rgb),0.04);color:rgba(var(--text-label-rgb),0.4);}');
 
     // Chart
     parts.push('.chart-wrap{position:relative;height:280px;}');
@@ -252,7 +252,7 @@ export class SessionCompareProvider {
     parts.push('.chart-group-label{font-size:0.72em;text-transform:uppercase;letter-spacing:0.06em;color:var(--text-secondary);font-weight:600;margin-bottom:8px;}');
 
     // Winner badge
-    parts.push('.win-badge{display:inline-block;width:14px;height:14px;background:rgba(255,215,0,0.15);border:1px solid rgba(255,215,0,0.35);border-radius:50%;color:#FFD700;font-size:8px;line-height:14px;text-align:center;margin-left:4px;flex-shrink:0;}');
+    parts.push('.win-badge{display:inline-block;width:14px;height:14px;background:rgba(var(--yellow-rgb),0.15);border:1px solid rgba(var(--yellow-rgb),0.35);border-radius:50%;color:var(--yellow);font-size:8px;line-height:14px;text-align:center;margin-left:4px;flex-shrink:0;}');
 
     parts.push('</style></head><body>');
     parts.push(navTopbarHtml(logoUri, false));
@@ -322,6 +322,7 @@ export class SessionCompareProvider {
 
     // Data + script
     parts.push('<script nonce="' + assets.nonce + '" src="' + assets.chartJsUri + '"></script>');
+    parts.push(chartThemeScript(assets.nonce));
     parts.push(`<script nonce="${assets.nonce}">var __DATA__=${safe};</script>`);
 
     const colors = JSON.stringify(SESSION_COLORS);
@@ -335,7 +336,7 @@ var S=__DATA__;
 var CLR=${colors};
 var FAINT=${colorsFaint};
 Chart.defaults.font.family='Inter, system-ui, sans-serif';
-Chart.defaults.color='#c1c6d7';
+Chart.defaults.color='var(--text-label)';
 
 // Escapes for both text and quoted-attribute contexts. The previous DOM round-trip
 // (textContent -> innerHTML) left quotes intact, which broke out of title="..." for
@@ -374,8 +375,8 @@ function bestIdx(arr,wantMax){
 
 // Token charts — split into two to avoid cache dwarfing generated tokens
 (function(){
-  var xGrid={color:'rgba(255,255,255,0.04)'};
-  var yGrid={color:'rgba(255,255,255,0.04)'};
+  var xGrid={color:'rgba(var(--fg-rgb),0.04)'};
+  var yGrid={color:'rgba(var(--fg-rgb),0.04)'};
   function makeDatasets(keys){
     return S.map(function(s,i){
       return{label:shortTitle(s),backgroundColor:FAINT[i],borderColor:CLR[i],borderWidth:1.5,borderRadius:3,data:keys.map(function(k){return s[k]||0;})};
@@ -533,7 +534,7 @@ function bestIdx(arr,wantMax){
   new Chart(document.getElementById('modeChart'),{
     type:'bar',
     data:{labels:modes,datasets:datasets},
-    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{boxWidth:10,font:{size:11}}}},scales:{x:{grid:{color:'rgba(255,255,255,0.04)'}},y:{grid:{color:'rgba(255,255,255,0.04)'},ticks:{precision:0}}}}
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{boxWidth:10,font:{size:11}}}},scales:{x:{grid:{color:'rgba(var(--fg-rgb),0.04)'}},y:{grid:{color:'rgba(var(--fg-rgb),0.04)'},ticks:{precision:0}}}}
   });
 
   var h='';

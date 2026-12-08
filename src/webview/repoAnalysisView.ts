@@ -4,7 +4,7 @@ import * as fs from 'fs';
 import * as vscode from 'vscode';
 import { analyzeRepo, ModuleInfo } from '../core/repoAnalyzer';
 import { navCss, navTopbarHtml, navPagebarHtml, navJs, NAV_COMMANDS } from './navShared';
-import { designTokensCss } from './designSystem';
+import { designTokensCss, themeRuntimeJs } from './designSystem';
 
 const ANTHROPIC_KEY_SECRET = 'aiInsights.benchmarkApiKey';
 
@@ -215,6 +215,7 @@ ${navPagebarHtml('repoAnalysis', 'Repo Analysis')}
 
 <script async nonce="${nonce}" src="${mermaidUri}"></script>
 <script nonce="${nonce}">
+${themeRuntimeJs()}
 (function() {
   const vscode = acquireVsCodeApi();
   window.vscode = vscode;
@@ -226,7 +227,7 @@ ${navPagebarHtml('repoAnalysis', 'Repo Analysis')}
   // Try to init mermaid; it loads async from CDN
   function tryInitMermaid() {
     if (typeof mermaid !== 'undefined') {
-      mermaid.initialize({ startOnLoad: false, theme: 'dark', securityLevel: 'loose' });
+      mermaid.initialize({ startOnLoad: false, theme: window.__aiIsLight && window.__aiIsLight() ? 'default' : 'dark', securityLevel: 'loose' });
       mermaidReady = true;
       return true;
     }
@@ -520,19 +521,19 @@ ${navPagebarHtml('repoAnalysis', 'Repo Analysis')}
   function basename(p) { return p.split('/').pop(); }
 
   const LANG_COLORS = {
-    typescript: { bg: 'rgba(49,120,198,0.2)', color: '#60a5fa', text: 'TS' },
-    javascript: { bg: 'rgba(240,219,79,0.12)', color: '#fbbf24', text: 'JS' },
-    vue: { bg: 'rgba(65,184,131,0.15)', color: '#4ade80', text: 'Vue' },
-    php: { bg: 'rgba(139,92,246,0.15)', color: '#a78bfa', text: 'PHP' },
-    python: { bg: 'rgba(255,163,0,0.12)', color: '#fb923c', text: 'Py' },
-    csharp: { bg: 'rgba(178,0,255,0.1)', color: '#c084fc', text: 'C#' },
-    vbnet: { bg: 'rgba(0,100,255,0.1)', color: '#818cf8', text: 'VB' },
+    typescript: { bg: 'rgba(49,120,198,0.2)', color: 'var(--info)', text: 'TS' },
+    javascript: { bg: 'rgba(240,219,79,0.12)', color: 'var(--amber)', text: 'JS' },
+    vue: { bg: 'rgba(65,184,131,0.15)', color: 'var(--mint)', text: 'Vue' },
+    php: { bg: 'rgba(var(--violet-rgb),0.15)', color: 'var(--violet)', text: 'PHP' },
+    python: { bg: 'rgba(var(--orange-rgb),0.12)', color: '#fb923c', text: 'Py' },
+    csharp: { bg: 'rgba(178,0,255,0.1)', color: 'var(--violet)', text: 'C#' },
+    vbnet: { bg: 'rgba(var(--primary-rgb),0.1)', color: '#818cf8', text: 'VB' },
     fsharp: { bg: 'rgba(0,200,200,0.1)', color: '#67e8f9', text: 'F#' },
   };
   const LANG_LABELS = { typescript:'TS', javascript:'JS', vue:'Vue', php:'PHP', python:'Py', csharp:'C#', vbnet:'VB', fsharp:'F#' };
 
   function langBadge(lang) {
-    const info = LANG_COLORS[lang] || { bg: 'rgba(255,255,255,0.05)', color: '#94a3b8', text: lang || '?' };
+    const info = LANG_COLORS[lang] || { bg: 'rgba(var(--fg-rgb),0.05)', color: 'var(--text-muted)', text: lang || '?' };
     return '<span class="lang-badge" style="background:' + info.bg + ';color:' + info.color + '">' + escHtml(info.text) + '</span>';
   }
 
@@ -645,7 +646,7 @@ const BASE_CSS = `
     color: var(--text-primary); padding: 4px 8px; font-size: 12px; font-family: var(--font-primary);
     cursor: pointer; height: 28px; min-width: 200px;
   }
-  .sel:focus { outline: none; border-color: rgba(0,122,255,0.4); }
+  .sel:focus { outline: none; border-color: rgba(var(--primary-rgb),0.4); }
   .btn {
     display: inline-flex; align-items: center; gap: 5px;
     background: var(--bg-surface); border: 1px solid var(--border); border-radius: 7px;
@@ -653,37 +654,37 @@ const BASE_CSS = `
     font-size: 12px; font-weight: 500; font-family: var(--font-primary);
     height: 28px; white-space: nowrap; transition: all 0.15s ease;
   }
-  .btn:hover:not(:disabled) { border-color: rgba(255,255,255,0.15); color: var(--text-primary); background: var(--bg-surface-high); }
+  .btn:hover:not(:disabled) { border-color: rgba(var(--fg-rgb),0.15); color: var(--text-primary); background: var(--bg-surface-high); }
   .btn:disabled { opacity: 0.4; cursor: not-allowed; }
-  .btn-primary { background: rgba(0,122,255,0.15); border-color: rgba(0,122,255,0.3); color: #60a5fa; }
-  .btn-primary:hover:not(:disabled) { background: rgba(0,122,255,0.25); border-color: rgba(0,122,255,0.5); color: #93c5fd; }
-  .btn-export { background: rgba(57,255,20,0.08); border-color: rgba(57,255,20,0.2); color: var(--stage-4); }
-  .btn-export:hover:not(:disabled) { background: rgba(57,255,20,0.14); }
+  .btn-primary { background: rgba(var(--primary-rgb),0.15); border-color: rgba(var(--primary-rgb),0.3); color: var(--info); }
+  .btn-primary:hover:not(:disabled) { background: rgba(var(--primary-rgb),0.25); border-color: rgba(var(--primary-rgb),0.5); color: var(--info); }
+  .btn-export { background: rgba(var(--success-rgb),0.08); border-color: rgba(var(--success-rgb),0.2); color: var(--stage-4); }
+  .btn-export:hover:not(:disabled) { background: rgba(var(--success-rgb),0.14); }
   .btn-sm { height: 22px; padding: 2px 8px; font-size: 11px; }
 
   .api-key-row {
     display: flex; align-items: center; gap: 8px;
     padding: 6px 24px; border-bottom: 1px solid var(--border);
-    background: rgba(255,193,7,0.04);
+    background: rgba(var(--amber-rgb),0.04);
   }
   .key-input {
     background: var(--bg-surface); border: 1px solid var(--border); border-radius: 7px;
     color: var(--text-primary); padding: 4px 8px; font-size: 12px;
     font-family: var(--font-mono); height: 28px; flex: 1; max-width: 400px;
   }
-  .key-input:focus { outline: none; border-color: rgba(0,122,255,0.4); }
+  .key-input:focus { outline: none; border-color: rgba(var(--primary-rgb),0.4); }
 
   .ns-content { padding: 24px 28px; flex: 1; overflow-y: auto; }
 
   .loading-state { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 80px 0; }
-  .spinner { width: 28px; height: 28px; border: 2px solid rgba(0,122,255,0.15); border-top-color: var(--primary); border-radius: 50%; animation: spin 0.7s linear infinite; }
+  .spinner { width: 28px; height: 28px; border: 2px solid rgba(var(--primary-rgb),0.15); border-top-color: var(--primary); border-radius: 50%; animation: spin 0.7s linear infinite; }
   @keyframes spin { to { transform: rotate(360deg); } }
 
   .stats-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 12px; margin-bottom: 24px; }
   .stat-card { background: var(--bg-surface); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; }
   .stat-value { font-size: 22px; font-weight: 700; color: var(--text-primary); font-variant-numeric: tabular-nums; }
   .stat-label { font-size: 11px; color: var(--text-secondary); margin-top: 3px; text-transform: uppercase; letter-spacing: 0.8px; }
-  .warn-banner { background: rgba(255,170,0,0.1); border: 1px solid rgba(255,170,0,0.3); border-radius: 8px; padding: 8px 12px; font-size: 12px; color: #ffaa00; margin-bottom: 16px; }
+  .warn-banner { background: rgba(var(--amber-rgb),0.1); border: 1px solid rgba(var(--amber-rgb),0.3); border-radius: 8px; padding: 8px 12px; font-size: 12px; color: var(--amber); margin-bottom: 16px; }
 
   .section { margin-bottom: 28px; }
   .section-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
@@ -699,10 +700,10 @@ const BASE_CSS = `
 
   .mod-table { width: 100%; border-collapse: collapse; font-size: 12px; }
   .mod-table th { text-align: left; padding: 7px 10px; font-size: 10px; font-weight: 700; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.8px; border-bottom: 1px solid var(--border); white-space: nowrap; }
-  .mod-table td { padding: 7px 10px; border-bottom: 1px solid rgba(255,255,255,0.04); vertical-align: top; }
+  .mod-table td { padding: 7px 10px; border-bottom: 1px solid rgba(var(--fg-rgb),0.04); vertical-align: top; }
   .mod-table tr:last-child td { border-bottom: none; }
-  .mod-table tr:hover td { background: rgba(255,255,255,0.025); }
-  .file-cell code { font-family: var(--font-mono); font-size: 11.5px; color: #60a5fa; }
+  .mod-table tr:hover td { background: rgba(var(--fg-rgb),0.025); }
+  .file-cell code { font-family: var(--font-mono); font-size: 11.5px; color: var(--info); }
   .lang-cell { width: 40px; }
   .lang-badge { display: inline-block; font-size: 9px; font-weight: 800; letter-spacing: 0.4px; border-radius: 3px; padding: 1px 5px; text-transform: uppercase; white-space: nowrap; }
   .num { color: var(--text-secondary); text-align: right; width: 48px; }
@@ -711,5 +712,5 @@ const BASE_CSS = `
   .desc-cell { max-width: 280px; }
   .desc-text { color: var(--text-primary); font-size: 12px; }
 
-  .error-banner { background: rgba(255,60,60,0.1); border: 1px solid rgba(255,60,60,0.25); border-radius: 8px; padding: 10px 14px; margin-bottom: 16px; color: #fc8181; font-size: 12.5px; }
+  .error-banner { background: rgba(var(--red-rgb),0.1); border: 1px solid rgba(var(--red-rgb),0.25); border-radius: 8px; padding: 10px 14px; margin-bottom: 16px; color: var(--rose); font-size: 12.5px; }
 `;

@@ -187,18 +187,18 @@ ${cspMeta(nonce, cspSource)}
   table { width: 100%; border-collapse: collapse; margin-bottom: 24px; }
   th { background: var(--bg-surface-high); padding: 12px 16px; text-align: left; font-size: 0.75em; text-transform: uppercase; letter-spacing: 0.05em; border-bottom: 1px solid var(--border); font-weight: 500; color: var(--text-secondary); }
   td { padding: 12px 16px; border-bottom: 1px solid var(--border); font-size: 0.9em; vertical-align: middle; }
-  tr:hover td { background: rgba(255, 255, 255, 0.02); }
+  tr:hover td { background: rgba(var(--fg-rgb),0.02); }
   .info { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 24px; }
   .info div { background: var(--bg-surface); padding: 20px; border-radius: 4px; border: 1px solid var(--border); }
   .label { color: var(--text-secondary); font-size: 0.75em; text-transform: uppercase; letter-spacing: 0.05em; font-weight: 500; display: block; margin-bottom: 8px; }
   .subtitle { font-size: 0.85em; color: var(--text-secondary); margin-bottom: 16px; }
   .settings-desc { color: var(--text-secondary); font-size: 0.82em; }
-  .badge-modified { display: inline-block; background: rgba(0,122,255,0.15); color: #6db3ff; font-size: 0.7em; padding: 2px 6px; border-radius: 3px; margin-left: 6px; font-weight: 500; vertical-align: middle; }
+  .badge-modified { display: inline-block; background: rgba(var(--primary-rgb),0.15); color: var(--primary-soft); font-size: 0.7em; padding: 2px 6px; border-radius: 3px; margin-left: 6px; font-weight: 500; vertical-align: middle; }
   .setting-input { background: var(--bg-surface-high); border: 1px solid var(--border); color: var(--text-primary); border-radius: 4px; padding: 6px 10px; font-size: 0.85em; font-family: var(--font-data); min-width: 180px; }
   .setting-input:focus { outline: none; border-color: var(--primary); }
   input.setting-input[type="checkbox"] { min-width: 0; width: 16px; height: 16px; cursor: pointer; }
   select.setting-input { cursor: pointer; }
-  .loading-banner { background: rgba(0,122,255,0.08); border-bottom: 1px solid rgba(0,122,255,0.2); padding: 8px 32px; font-size: 0.82em; color: #6db3ff; }
+  .loading-banner { background: rgba(var(--primary-rgb),0.08); border-bottom: 1px solid rgba(var(--primary-rgb),0.2); padding: 8px 32px; font-size: 0.82em; color: var(--primary-soft); }
 </style></head><body>
   ${navTopbarHtml(logoUri, true, refreshing)}
   ${refreshing ? '<div class="loading-banner">Refreshing…</div>' : ''}
@@ -249,7 +249,7 @@ ${cspMeta(nonce, cspSource)}
           value = parseFloat(el.value);
           if (isNaN(value)) { return; }
         } else if (type === 'json') {
-          try { value = JSON.parse(el.value); } catch (e) { el.style.borderColor = '#f38ba8'; return; }
+          try { value = JSON.parse(el.value); } catch (e) { el.style.borderColor = 'var(--danger)'; return; }
           el.style.borderColor = '';
         } else { value = el.value; }
         window.vscode.postMessage({ command: 'updateSetting', key: key, value: value });

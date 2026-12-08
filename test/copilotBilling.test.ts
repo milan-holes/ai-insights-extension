@@ -1,6 +1,6 @@
 import * as assert from 'node:assert/strict';
 import { beforeEach, describe, it } from 'node:test';
-import { calculateCost, calculateCostBreakdown, USD_PER_AI_CREDIT } from '../src/core/costEstimation';
+import { calculateCost, calculateCostBreakdown, observeBilledRequests, USD_PER_AI_CREDIT } from '../src/core/costEstimation';
 import {
   calibrationSnapshot,
   getCalibrationFactor,
@@ -160,5 +160,20 @@ describe('calibration against billed requests', () => {
     const direct = calculateCostBreakdown('gpt-5.4', 20_000, 500, 10_000, 0);
     assert.equal(direct.calibrationFactor, 1);
     assert.equal(direct.costSource, 'estimated');
+  });
+
+  it('rebuilds the calibration from stored billed samples, counting each request once', () => {
+    // A session served from the parse cache never re-reads its debug log; its stored
+    // samples are all the calibration gets after a restart.
+    const samples = [
+      { model: 'gpt-5.4', inputTokens: 27998, outputTokens: 1345, cachedTokens: 26112, billedUsd: 0.0282762 },
+      { model: 'gpt-5.4', inputTokens: 16718, outputTokens: 366, cachedTokens: 12800, billedUsd: 0.0166365 },
+    ];
+    observeBilledRequests(samples);
+    const once = getCalibrationFactor('gpt-5.4');
+    observeBilledRequests(samples); // the same sessions again on the next refresh
+    assert.equal(getCalibrationFactor('gpt-5.4').samples, 2);
+    assert.equal(getCalibrationFactor('gpt-5.4').factor, once.factor);
+    assert.ok(Math.abs(once.factor - 0.9) < 1e-6, `factor ${once.factor}`);
   });
 });

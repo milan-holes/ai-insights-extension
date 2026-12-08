@@ -13,7 +13,8 @@ Typical metadata and usage fields consumed by this provider:
 
 | Field                                                   | Purpose                                     |
 | ------------------------------------------------------- | ------------------------------------------- |
-| `type=session_meta`                                     | Session metadata (id, cwd/workspace, model) |
+| `type=session_meta`                                     | Session metadata (id, cwd/workspace; model only in older logs) |
+| `type=turn_context`                                     | Per-turn settings; `payload.model` is the model for the following requests (`gpt-5.5`, `gpt-6.1-sol`, `codex-auto-review`, …) |
 | `timestamp`                                             | Event timestamp                             |
 | `payload.info.last_token_usage.input_tokens`            | Input token count                           |
 | `payload.info.last_token_usage.cached_input_tokens`     | Cache-read input tokens                     |

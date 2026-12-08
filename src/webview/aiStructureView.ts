@@ -345,12 +345,12 @@ const BASE_CSS = `
     font-size: 12px; font-weight: 500; font-family: var(--font-primary);
     height: 28px; white-space: nowrap; transition: all 0.15s ease;
   }
-  .btn:hover:not(:disabled) { border-color: rgba(255,255,255,0.15); color: var(--text-primary); background: var(--bg-surface-high); }
+  .btn:hover:not(:disabled) { border-color: rgba(var(--fg-rgb),0.15); color: var(--text-primary); background: var(--bg-surface-high); }
 
   .ns-content { padding: 24px 28px; flex: 1; overflow-y: auto; }
 
   .loading-state { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 80px 0; }
-  .spinner { width: 28px; height: 28px; border: 2px solid rgba(0,122,255,0.15); border-top-color: var(--primary); border-radius: 50%; animation: spin 0.7s linear infinite; }
+  .spinner { width: 28px; height: 28px; border: 2px solid rgba(var(--primary-rgb),0.15); border-top-color: var(--primary); border-radius: 50%; animation: spin 0.7s linear infinite; }
   @keyframes spin { to { transform: rotate(360deg); } }
 
   .stats-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 12px; margin-bottom: 24px; }
@@ -364,7 +364,7 @@ const BASE_CSS = `
 
   .provider-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
   .provider-card { background: var(--bg-surface); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; opacity: 0.55; }
-  .provider-card.detected { opacity: 1; border-color: rgba(57,255,20,0.25); }
+  .provider-card.detected { opacity: 1; border-color: rgba(var(--success-rgb),0.25); }
   .provider-card-top { display: flex; align-items: center; gap: 8px; }
   .provider-icon { display: inline-flex; color: var(--text-primary); flex-shrink: 0; }
   .provider-icon-fallback { font-size: 10px; font-weight: 700; background: var(--bg-surface-high); border-radius: 4px; padding: 2px 4px; }
@@ -377,10 +377,10 @@ const BASE_CSS = `
 
   .data-table { width: 100%; border-collapse: collapse; font-size: 12px; background: var(--bg-surface); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
   .data-table th { text-align: left; padding: 8px 12px; font-size: 10px; font-weight: 700; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.8px; border-bottom: 1px solid var(--border); white-space: nowrap; background: var(--bg-surface-high); }
-  .data-table td { padding: 8px 12px; border-bottom: 1px solid rgba(255,255,255,0.04); vertical-align: top; }
+  .data-table td { padding: 8px 12px; border-bottom: 1px solid rgba(var(--fg-rgb),0.04); vertical-align: top; }
   .data-table tr:last-child td { border-bottom: none; }
-  .data-table tr:hover td { background: rgba(255,255,255,0.025); }
-  .file-link { font-family: var(--font-mono); font-size: 11.5px; color: #60a5fa; cursor: pointer; }
+  .data-table tr:hover td { background: rgba(var(--fg-rgb),0.025); }
+  .file-link { font-family: var(--font-mono); font-size: 11.5px; color: var(--info); cursor: pointer; }
   .file-link:hover { text-decoration: underline; }
   .mono-cell { font-family: var(--font-mono); font-size: 11px; color: var(--text-secondary); max-width: 280px; }
   .desc-cell { max-width: 320px; color: var(--text-primary); }
@@ -389,10 +389,10 @@ const BASE_CSS = `
 
   .prov-chip { display: inline-flex; align-items: center; gap: 4px; font-size: 10.5px; background: var(--bg-surface-high); border-radius: 4px; padding: 2px 6px; margin: 1px; white-space: nowrap; }
   .badge { display: inline-block; font-size: 10px; font-weight: 700; border-radius: 4px; padding: 2px 7px; white-space: nowrap; }
-  .badge-scoped { background: rgba(255,170,0,0.12); color: #fbbf24; }
-  .badge-repowide { background: rgba(96,165,250,0.12); color: #60a5fa; }
+  .badge-scoped { background: rgba(var(--amber-rgb),0.12); color: var(--amber); }
+  .badge-repowide { background: rgba(var(--info-rgb),0.12); color: var(--info); }
   .quality-badge { font-size: 11px; font-weight: 700; text-transform: capitalize; }
 
   .empty-state { padding: 20px; color: var(--text-secondary); font-size: 12.5px; background: var(--bg-surface); border: 1px dashed var(--border); border-radius: 10px; text-align: center; }
-  .error-banner { background: rgba(255,60,60,0.1); border: 1px solid rgba(255,60,60,0.25); border-radius: 8px; padding: 10px 14px; margin-bottom: 16px; color: #fc8181; font-size: 12.5px; }
+  .error-banner { background: rgba(var(--red-rgb),0.1); border: 1px solid rgba(var(--red-rgb),0.25); border-radius: 8px; padding: 10px 14px; margin-bottom: 16px; color: var(--rose); font-size: 12.5px; }
 `;

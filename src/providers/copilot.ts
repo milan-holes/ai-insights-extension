@@ -15,10 +15,10 @@ import * as fs from 'fs';
 import * as path from 'path';
 import * as os from 'os';
 import { BaseProvider } from './base';
-import { CostSource, PromptPrefixBreakdown, Session, Interaction } from '../types';
-import { calculateCost, resolveInteractionCost, weakestCostSource, USD_PER_AI_CREDIT } from '../core/costEstimation';
+import { BilledRequestSample, CostSource, InteractionRequest, PromptPrefixBreakdown, Session, Interaction } from '../types';
+import { observeBilledRequests, resolveInteractionCost, weakestCostSource, USD_PER_AI_CREDIT } from '../core/costEstimation';
 import { modelHosting, modelVendor } from '../core/modelNames';
-import { nanoAiuToUsd, observeBilledRequest } from '../core/copilotBillingCalibration';
+import { nanoAiuToUsd } from '../core/copilotBillingCalibration';
 import { readPromptPrefix } from '../core/copilotPrefix';
 import { extractContextRefs } from '../core/contextReferences';
 
@@ -136,6 +136,8 @@ export class CopilotProvider extends BaseProvider {
   private workspaceCache = new Map<string, string>();
   /** File path -> stat, seeded by parseSessionFile so each file is stat'd once. */
   private statCache = new Map<string, fs.Stats | null>();
+  /** Billed requests read while parsing the current file; attached to its session. */
+  private billedSamples: BilledRequestSample[] = [];
   /** Directory -> entry names, null when unreadable. Shared by discovery and the debug-log index. */
   private dirListCache = new Map<string, Set<string> | null>();
 
@@ -325,6 +327,17 @@ export class CopilotProvider extends BaseProvider {
     // The refresh loop already stat'd this file to apply the lookback cutoff;
     // reuse it so getFileFallbackDate does not stat the same path again.
     if (stats) { this.statCache.set(filePath, stats); }
+    this.billedSamples = [];
+    try {
+      const session = this.parseSessionContent(filePath);
+      if (session && this.billedSamples.length > 0) { session.billedRequests = this.billedSamples; }
+      return session;
+    } finally {
+      this.billedSamples = [];
+    }
+  }
+
+  private parseSessionContent(filePath: string): Session | null {
     try {
       const content = fs.readFileSync(filePath, 'utf-8');
 
@@ -1022,6 +1035,14 @@ export class CopilotProvider extends BaseProvider {
     const hasRealCacheData = interactions.map(() => false);
     if (interactions.length === 0) { return hasRealCacheData; }
 
+    // A chat file's own `result.metadata.promptTokens` / `outputTokens` describe one request:
+    // the turn's last. An 11-round agent turn reports a ~31K prompt where 11 requests would
+    // exceed 300K. So such a turn can be tiered as a single request. Debug-log data below
+    // replaces this with the real per-request picture.
+    for (let idx = 0; idx < interactions.length; idx++) {
+      if (hasRealPromptTokens[idx]) { interactions[idx].singleRequest = true; }
+    }
+
     const debugEvents = this.readDebugLogEvents(filePath);
     if (debugEvents.length === 0) { return hasRealCacheData; }
 
@@ -1033,6 +1054,7 @@ export class CopilotProvider extends BaseProvider {
       input: number; output: number; cached: number;
       models: Map<string, number>;
       billedUsd: number; billedEvents: number; totalEvents: number;
+      requests: InteractionRequest[];
     }>();
 
     for (const ev of debugEvents) {
@@ -1042,8 +1064,9 @@ export class CopilotProvider extends BaseProvider {
       }
       const bucket = buckets.get(target) ?? {
         input: 0, output: 0, cached: 0, models: new Map<string, number>(),
-        billedUsd: 0, billedEvents: 0, totalEvents: 0,
+        billedUsd: 0, billedEvents: 0, totalEvents: 0, requests: [],
       };
+      bucket.requests.push({ inputTokens: ev.inputTokens, outputTokens: ev.outputTokens, cacheReadTokens: ev.cachedTokens });
       bucket.input += ev.inputTokens;
       bucket.output += ev.outputTokens;
       bucket.cached += ev.cachedTokens;
@@ -1067,6 +1090,12 @@ export class CopilotProvider extends BaseProvider {
       // a partial sum would silently under-report an agent turn's real spend.
       interaction.billedCostUsd = bucket.billedEvents > 0 && bucket.billedEvents === bucket.totalEvents
         ? bucket.billedUsd
+        : undefined;
+      // Without a complete billed figure the turn is estimated, and the long-context tier
+      // is per request: keep each request's tokens so they are priced one by one.
+      interaction.singleRequest = bucket.totalEvents === 1 ? true : undefined;
+      interaction.requests = bucket.totalEvents > 1 && interaction.billedCostUsd === undefined
+        ? bucket.requests
         : undefined;
       interaction.totalTokens = interaction.inputTokens + interaction.outputTokens + interaction.thinkingTokens;
       interaction.effectiveContextTokens = interaction.inputTokens + interaction.cacheReadTokens + interaction.cacheWriteTokens;
@@ -1122,11 +1151,9 @@ export class CopilotProvider extends BaseProvider {
           // Feed the calibration oracle before anyone asks for an estimate: compare what
           // we would have predicted at list rates against what GitHub charged.
           if (billedUsd !== undefined && model) {
-            const predicted = calculateCost(model, inputTokens, outputTokens, cachedTokens, 0, {
-              shape: 'copilot',
-              calibrate: false,
-            });
-            observeBilledRequest(model, predicted, billedUsd);
+            const sample = { model, inputTokens, outputTokens, cachedTokens, billedUsd };
+            this.billedSamples.push(sample);
+            observeBilledRequests([sample]);
           }
 
           events.push({

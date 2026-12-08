@@ -30,11 +30,11 @@ const PLAN_LABELS: Record<ClaudePlan, string> = {
 };
 
 const PLAN_COLOR: Record<ClaudePlan, string> = {
-  free:   '#888',
-  pro:    '#e8621a',
-  max5x:  '#7c3aed',
-  max20x: '#0ea5e9',
-  api:    '#39FF14',
+  free:   'var(--text-muted)',
+  pro:    'var(--claude)',
+  max5x:  'var(--violet)',
+  max20x: 'var(--info)',
+  api:    'var(--success)',
 };
 
 interface WindowStats {
@@ -257,8 +257,8 @@ export class ClaudeAccountViewProvider {
       const d = new Date(iso);
       return isNaN(d.getTime()) ? '—' : fmtCountdown(d);
     };
-    const planColorFallback = '#39FF14';
-    const pctBarColor = (pct: number) => pct >= 90 ? '#f38ba8' : pct >= 70 ? '#f9e2af' : planColorFallback;
+    const planColorFallback = 'var(--success)';
+    const pctBarColor = (pct: number) => pct >= 90 ? 'var(--danger)' : pct >= 70 ? 'var(--warning)' : planColorFallback;
 
     // Billing period info (calendar month)
     const now      = new Date();
@@ -276,7 +276,7 @@ export class ClaudeAccountViewProvider {
     const planLabel = PLAN_LABELS[plan];
     // Plan selector chips
     const planChips = (Object.keys(PLAN_LABELS) as ClaudePlan[]).map(p =>
-      `<button class="plan-chip${plan === p ? ' active' : ''}" data-plan="${p}" style="${plan === p ? `border-color:${PLAN_COLOR[p]};color:${PLAN_COLOR[p]};background:${PLAN_COLOR[p]}18;` : ''}"
+      `<button class="plan-chip${plan === p ? ' active' : ''}" data-plan="${p}" style="${plan === p ? `border-color:${PLAN_COLOR[p]};color:${PLAN_COLOR[p]};background:color-mix(in srgb,${PLAN_COLOR[p]} 9%,transparent);` : ''}"
         >${PLAN_LABELS[p]}</button>`
     ).join('');
 
@@ -294,7 +294,7 @@ export class ClaudeAccountViewProvider {
     ${navCss()}
     ${designTokensCss()}
     /* Claude brand accent — deliberate override of the shared --primary */
-    :root { --primary: #e8621a; --primary-hover: #c95210; --primary-glow: rgba(232,98,26,.2); }
+    :root { --primary: var(--claude); --primary-hover: color-mix(in srgb,var(--claude) 85%,#000); --primary-glow: rgba(var(--claude-rgb),.2); }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body { font-family: var(--font-primary); background: var(--bg-base); color: var(--text-primary); min-height: 100vh; display: flex; flex-direction: column; font-size: 13px; }
 
@@ -302,13 +302,13 @@ export class ClaudeAccountViewProvider {
     .section { background: var(--bg-surface); border: 1px solid var(--border); border-radius: 10px; padding: 20px; margin-bottom: 16px; }
     .section-hd { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; }
     .section-title { font-size: 13px; font-weight: 600; color: var(--text-primary); }
-    .section-badge { font-size: 10px; font-weight: 600; letter-spacing: 0.8px; text-transform: uppercase; border-radius: 4px; padding: 2px 7px; background: rgba(57,255,20,0.1); color: var(--stage-4); }
-    .section-badge.dim { background: rgba(255,255,255,0.05); color: var(--text-secondary); }
+    .section-badge { font-size: 10px; font-weight: 600; letter-spacing: 0.8px; text-transform: uppercase; border-radius: 4px; padding: 2px 7px; background: rgba(var(--success-rgb),0.1); color: var(--stage-4); }
+    .section-badge.dim { background: rgba(var(--fg-rgb),0.05); color: var(--text-secondary); }
 
     /* plan chips */
     .plan-chips { display: flex; flex-wrap: wrap; gap: 8px; }
     .plan-chip { background: transparent; border: 1px solid var(--border); border-radius: 20px; padding: 5px 14px; font-size: 12px; font-weight: 500; font-family: var(--font-primary); color: var(--text-secondary); cursor: pointer; transition: all 0.15s; white-space: nowrap; }
-    .plan-chip:hover { border-color: rgba(255,255,255,0.2); color: var(--text-primary); }
+    .plan-chip:hover { border-color: rgba(var(--fg-rgb),0.2); color: var(--text-primary); }
     .plan-chip.active { font-weight: 600; }
 
     /* billing period */
@@ -331,7 +331,7 @@ export class ClaudeAccountViewProvider {
     th { text-align: left; padding: 8px 12px; background: var(--bg-surface-high); color: var(--text-secondary); font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.6px; font-weight: 600; border-bottom: 1px solid var(--border); }
     td { padding: 9px 12px; border-bottom: 1px solid var(--border); font-size: 12.5px; color: var(--text-primary); }
     tr:last-child td { border-bottom: none; }
-    tr:hover td { background: rgba(255,255,255,0.02); }
+    tr:hover td { background: rgba(var(--fg-rgb),0.02); }
     .data-text { font-family: var(--font-data); font-size: 12px; }
 
     /* usage window cards */
@@ -341,14 +341,14 @@ export class ClaudeAccountViewProvider {
     .win-label { font-size: 10.5px; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.7px; font-weight: 600; }
     .win-tokens { font-family: var(--font-data); font-size: 22px; font-weight: 600; color: var(--text-primary); }
     .win-sub { font-size: 11.5px; color: var(--text-secondary); }
-    .win-reset { display: inline-flex; align-items: center; gap: 5px; margin-top: 4px; font-size: 11px; font-weight: 600; color: var(--primary); background: rgba(232,98,26,0.1); border-radius: 4px; padding: 2px 8px; align-self: flex-start; }
-    .win-reset.ok { color: var(--stage-4); background: rgba(57,255,20,0.08); }
+    .win-reset { display: inline-flex; align-items: center; gap: 5px; margin-top: 4px; font-size: 11px; font-weight: 600; color: var(--primary); background: rgba(var(--claude-rgb),0.1); border-radius: 4px; padding: 2px 8px; align-self: flex-start; }
+    .win-reset.ok { color: var(--stage-4); background: rgba(var(--success-rgb),0.08); }
     .win-footer { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-top: 12px; }
     .win-note { font-size: 11px; color: var(--text-secondary); line-height: 1.5; flex: 1; }
     .cfg-toggle { background: transparent; border: 1px solid var(--border); border-radius: 6px; padding: 4px 10px; font-size: 11.5px; color: var(--text-secondary); font-family: var(--font-primary); cursor: pointer; white-space: nowrap; flex-shrink: 0; transition: all 0.15s; }
-    .cfg-toggle:hover { border-color: rgba(255,255,255,0.18); color: var(--text-primary); }
+    .cfg-toggle:hover { border-color: rgba(var(--fg-rgb),0.18); color: var(--text-primary); }
     .cfg-gear-btn { background: transparent; border: 1px solid var(--border); border-radius: 5px; padding: 2px 7px; font-size: 14px; line-height: 1.4; color: var(--text-secondary); cursor: pointer; margin-left: auto; transition: all 0.15s; flex-shrink: 0; }
-    .cfg-gear-btn:hover { border-color: rgba(255,255,255,0.25); color: var(--text-primary); }
+    .cfg-gear-btn:hover { border-color: rgba(var(--fg-rgb),0.25); color: var(--text-primary); }
     .cfg-time { width: 110px; }
     .cfg-form { background: var(--bg-base); border: 1px solid var(--border); border-radius: 8px; padding: 16px; margin-top: 14px; display: flex; flex-direction: column; gap: 14px; }
     .cfg-form.is-hidden { display: none; }
@@ -363,7 +363,7 @@ export class ClaudeAccountViewProvider {
     .cfg-unit { font-size: 11.5px; color: var(--text-secondary); }
     .cfg-hint { font-size: 11px; color: var(--text-secondary); line-height: 1.5; }
     .cfg-hint strong { color: var(--text-primary); }
-    .btn-cfg-save { background: var(--primary); border: none; border-radius: 6px; padding: 7px 18px; color: #fff; font-size: 12.5px; font-weight: 600; font-family: var(--font-primary); cursor: pointer; align-self: flex-start; transition: opacity 0.15s; }
+    .btn-cfg-save { background: var(--primary); border: none; border-radius: 6px; padding: 7px 18px; color: var(--on-primary); font-size: 12.5px; font-weight: 600; font-family: var(--font-primary); cursor: pointer; align-self: flex-start; transition: opacity 0.15s; }
     .btn-cfg-save:hover { opacity: 0.85; }
 
   </style>
@@ -378,7 +378,7 @@ export class ClaudeAccountViewProvider {
     <div class="section">
       <div class="section-hd">
         <span class="section-title">Plan</span>
-        <span class="section-badge" style="background:${planColor}18;color:${planColor};">${planLabel}</span>
+        <span class="section-badge" style="background:color-mix(in srgb,${planColor} 9%,transparent);color:${planColor};">${planLabel}</span>
       </div>
       <div class="plan-chips">${planChips}</div>
     </div>
@@ -406,7 +406,7 @@ export class ClaudeAccountViewProvider {
       <div class="section-hd">
         <span class="section-title">Usage Limits</span>
         ${hasLiveQuota
-          ? `<span class="section-badge" style="background:rgba(57,255,20,0.1);color:#39FF14;">live &middot; Anthropic API</span>`
+          ? `<span class="section-badge" style="background:rgba(var(--success-rgb),0.1);color:var(--success);">live &middot; Anthropic API</span>`
           : `<span class="section-badge dim">session files</span>`}
         <button class="cfg-gear-btn" id="cfgToggleBtn" title="Configure reset times">&#9881;</button>
       </div>
@@ -614,8 +614,8 @@ export class ClaudeAccountViewProvider {
       var btn = document.getElementById('btnCfgSave');
       if (btn) {
         btn.textContent = 'Saved ✓';
-        btn.style.background = '#39FF14';
-        btn.style.color = '#0f1218';
+        btn.style.background = 'var(--success)';
+        btn.style.color = 'var(--bg-base)';
         setTimeout(function() {
           btn.textContent = 'Save';
           btn.style.background = '';

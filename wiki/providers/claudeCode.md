@@ -23,6 +23,9 @@ Each line is a JSON object. The provider reads these fields:
 | `usage.thinking_tokens`                      | Extended thinking tokens                       |
 | `usage.cache_read_input_tokens`              | Cache read tokens (history served from cache)  |
 | `usage.cache_creation_input_tokens`          | Cache write tokens (newly cached content)      |
+| `usage.cache_creation.ephemeral_1h_input_tokens` | Part of the cache write with a 1-hour TTL (2x input) → `Interaction.cacheWrite1hTokens` |
+| `usage.cache_creation.ephemeral_5m_input_tokens` | Part with a 5-minute TTL (1.25x input) - the remainder, not stored separately |
+| `usage.speed`                                | `standard` / `fast` → `Interaction.fastMode` (priced at the `-fast` entry) |
 | `usage.server_tool_use.web_search_requests`  | Web search calls made by server-side tools     |
 | `usage.server_tool_use.web_fetch_requests`   | Web fetch calls made by server-side tools      |
 | `model` / `message.model`                    | Model ID (e.g. `claude-sonnet-4-6`)            |
@@ -77,3 +80,19 @@ Previously every Claude Code interaction was force-mapped to `cli` in `sessionAg
 - Provides **exact** token counts (no estimation needed).
 - Supports cache token tracking (read vs. write), enabling accurate cost calculation when prompt caching is active.
 - Walks up to 4 directory levels deep inside `~/.claude/projects/`.
+
+## Cost
+
+Priced per request under the `additive` billing shape ([core/costEstimation.md](../core/costEstimation.md)):
+`input_tokens` is billed as fresh input beside cache reads and writes, 1-hour cache writes at
+2x input, fast-mode requests at the `-fast` entry, and a request whose whole prompt crosses
+the model's `longContextThresholdTokens` (Haiku 5.5: 100K) at the `-long-context` entry.
+`session.estimatedCostUsd` is the sum of per-interaction costs, never one call over session
+totals.
+
+Measured on this machine (2026-12-08, Opus 5.5, last 30 days): **every** cache write was a
+1-hour write (`ephemeral_5m_input_tokens` = 0). Pricing them at the 5-minute rate had
+under-reported Claude Code cost by ~10.9 % ($18.85 → $20.91 across the sessions measured).
+
+Known quirk: a line without `timestamp` (e.g. the `ai-title` record) falls back to
+`Date.now()`, so `session.endTime` can read as the parse time rather than the last turn.

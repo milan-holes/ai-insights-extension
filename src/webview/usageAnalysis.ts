@@ -34,7 +34,7 @@ function parseMcpServer(toolName: string): string | null {
 
 function fileStatusIcon(s: FileStatus): string {
   if (!s.exists) { return `<span style="color:var(--stage-1);">✕</span>`; }
-  if (!s.fresh) { return `<span style="color:#f9e2af;">⚠</span>`; }
+  if (!s.fresh) { return `<span style="color:var(--warning);">⚠</span>`; }
   return `<span style="color:var(--stage-4);">✓</span>`;
 }
 
@@ -148,10 +148,10 @@ function buildHygieneTable(reports: RepositoryHygieneReport[]): string {
     !r.files.mcpConfig.exists && !r.files.skillFiles.exists && !r.files.customAgents.exists
   ).length;
   const banner = missingAll > 0
-    ? `<div style="background:rgba(249,226,175,0.08);border:1px solid rgba(249,226,175,0.25);border-radius:6px;padding:10px 14px;margin-bottom:16px;font-size:0.85em;color:#f9e2af;">⚠️ ${missingAll} workspace(s) have no AI configuration files.</div>`
-    : `<div style="background:rgba(57,255,20,0.06);border:1px solid rgba(57,255,20,0.2);border-radius:6px;padding:10px 14px;margin-bottom:16px;font-size:0.85em;color:var(--stage-4);">✅ All active workspaces have AI configuration files.</div>`;
+    ? `<div style="background:rgba(var(--warning-rgb),0.08);border:1px solid rgba(var(--warning-rgb),0.25);border-radius:6px;padding:10px 14px;margin-bottom:16px;font-size:0.85em;color:var(--warning);">⚠️ ${missingAll} workspace(s) have no AI configuration files.</div>`
+    : `<div style="background:rgba(var(--success-rgb),0.06);border:1px solid rgba(var(--success-rgb),0.2);border-radius:6px;padding:10px 14px;margin-bottom:16px;font-size:0.85em;color:var(--stage-4);">✅ All active workspaces have AI configuration files.</div>`;
   const rows = reports.map(r => {
-    const pathNote = r.repoPath ? '' : ' <span style="color:#f9e2af;font-size:0.8em;">⚠ path unknown</span>';
+    const pathNote = r.repoPath ? '' : ' <span style="color:var(--warning);font-size:0.8em;">⚠ path unknown</span>';
     return `<tr>
       <td>${r.name}${pathNote}</td>
       <td class="data-text" style="text-align:right;">${r.sessions}</td>
@@ -176,7 +176,7 @@ function buildHygieneTable(reports: RepositoryHygieneReport[]): string {
   </table>
   <p style="font-size:0.75em;color:var(--text-secondary);margin-top:8px;">
     <span style="color:var(--stage-4);">✓</span> Fresh &nbsp;·&nbsp;
-    <span style="color:#f9e2af;">⚠</span> Stale &nbsp;·&nbsp;
+    <span style="color:var(--warning);">⚠</span> Stale &nbsp;·&nbsp;
     <span style="color:var(--stage-1);">✕</span> Missing
   </p>`;
 }
@@ -189,8 +189,8 @@ function buildInstructionQualitySection(reports: RepositoryHygieneReport[]): str
 
   const qualityColor = (q: string) =>
     q === 'rich' ? 'var(--stage-4)' :
-      q === 'good' ? '#a6e3a1' :
-        q === 'basic' ? '#f9e2af' : 'var(--stage-1)';
+      q === 'good' ? 'var(--green-alt)' :
+        q === 'basic' ? 'var(--warning)' : 'var(--stage-1)';
 
   const qualityLabel = (q: string) =>
     q === 'rich' ? 'Rich' : q === 'good' ? 'Good' : q === 'basic' ? 'Basic' : 'Stub';
@@ -221,8 +221,8 @@ function buildInstructionQualitySection(reports: RepositoryHygieneReport[]): str
   </table>
   <p style="font-size:0.75em;color:var(--text-secondary);margin-top:8px;">
     <span style="color:var(--stage-4);">Rich</span> ≥500w &nbsp;·&nbsp;
-    <span style="color:#a6e3a1;">Good</span> 200–499w &nbsp;·&nbsp;
-    <span style="color:#f9e2af;">Basic</span> 50–199w &nbsp;·&nbsp;
+    <span style="color:var(--green-alt);">Good</span> 200–499w &nbsp;·&nbsp;
+    <span style="color:var(--warning);">Basic</span> 50–199w &nbsp;·&nbsp;
     <span style="color:var(--stage-1);">Stub</span> &lt;50w
   </p>`;
 }
@@ -231,7 +231,7 @@ function buildHygieneScoreTable(reports: RepositoryHygieneReport[]): string {
   if (reports.length === 0) { return '<p style="color:var(--text-secondary);">No repositories to analyze.</p>'; }
   const rows = reports.map(r => {
     const scoreColor = r.score === null ? 'var(--text-secondary)'
-      : r.score >= 80 ? 'var(--stage-4)' : r.score >= 40 ? '#f9e2af' : 'var(--stage-1)';
+      : r.score >= 80 ? 'var(--stage-4)' : r.score >= 40 ? 'var(--warning)' : 'var(--stage-1)';
     const scoreDisplay = r.score !== null ? `${r.score}/100` : '-';
     const pathDisplay = r.repoPath
       ? `<span style="font-size:0.8em;color:var(--text-secondary);font-family:var(--font-data);">${r.repoPath}</span>`
@@ -260,19 +260,19 @@ function buildCostIntelligenceTab(m: AggregatedMetrics, roiConfig: RoiConfig): s
   // Anomaly section
   let anomalyBadges = '';
   if (anomaly.isSpike) {
-    anomalyBadges += `<div style="background:rgba(249,226,175,0.1);border:1px solid rgba(249,226,175,0.3);border-radius:4px;padding:8px 12px;margin-bottom:8px;font-size:0.85em;color:#f9e2af;">
+    anomalyBadges += `<div style="background:rgba(var(--warning-rgb),0.1);border:1px solid rgba(var(--warning-rgb),0.3);border-radius:4px;padding:8px 12px;margin-bottom:8px;font-size:0.85em;color:var(--warning);">
       ⚡ Today's spend is ${anomaly.todayZScore.toFixed(1)}σ above your 30-day average (potential spike)</div>`;
   }
   if (anomaly.runawaySessionsCount > 0) {
-    anomalyBadges += `<div style="background:rgba(255,77,77,0.08);border:1px solid rgba(255,77,77,0.25);border-radius:4px;padding:8px 12px;margin-bottom:8px;font-size:0.85em;color:#ff8a8a;">
+    anomalyBadges += `<div style="background:rgba(var(--red-soft-rgb),0.08);border:1px solid rgba(var(--red-soft-rgb),0.25);border-radius:4px;padding:8px 12px;margin-bottom:8px;font-size:0.85em;color:var(--rose-soft);">
       🔥 ${anomaly.runawaySessionsCount} runaway session(s) this month (exceeded token/cost threshold)</div>`;
   }
   if (anomaly.burnAcceleration > 1.2) {
-    anomalyBadges += `<div style="background:rgba(249,226,175,0.08);border:1px solid rgba(249,226,175,0.25);border-radius:4px;padding:8px 12px;margin-bottom:8px;font-size:0.85em;color:#f9e2af;">
+    anomalyBadges += `<div style="background:rgba(var(--warning-rgb),0.08);border:1px solid rgba(var(--warning-rgb),0.25);border-radius:4px;padding:8px 12px;margin-bottom:8px;font-size:0.85em;color:var(--warning);">
       🔺 Spend acceleration: last 7 days = ${anomaly.burnAcceleration.toFixed(1)}× the prior 7 days</div>`;
   }
   if (anomaly.consecutiveHighDays >= 3) {
-    anomalyBadges += `<div style="background:rgba(0,122,255,0.07);border:1px solid rgba(0,122,255,0.2);border-radius:4px;padding:8px 12px;margin-bottom:8px;font-size:0.85em;color:#6db3ff;">
+    anomalyBadges += `<div style="background:rgba(var(--primary-rgb),0.07);border:1px solid rgba(var(--primary-rgb),0.2);border-radius:4px;padding:8px 12px;margin-bottom:8px;font-size:0.85em;color:var(--primary-soft);">
       📈 ${anomaly.consecutiveHighDays} consecutive high-spend days</div>`;
   }
   if (!anomalyBadges) {
@@ -289,7 +289,7 @@ function buildCostIntelligenceTab(m: AggregatedMetrics, roiConfig: RoiConfig): s
       const name = `${providerIcon(id)} ${label}`;
       const p = m.byProvider[id as keyof typeof m.byProvider];
       const isBest = id === roi.mostEfficientProvider;
-      return `<tr ${isBest ? 'style="background:rgba(57,255,20,0.04);"' : ''}>
+      return `<tr ${isBest ? 'style="background:rgba(var(--success-rgb),0.04);"' : ''}>
         <td>${name} ${isBest ? '<span style="font-size:0.75em;color:var(--stage-4);margin-left:4px;">★ best</span>' : ''}</td>
         <td class="data-text" style="text-align:right;">${fmtCost(p.estimatedCost)}</td>
         <td class="data-text" style="text-align:right;">${fmt(p.outputTokens)}</td>
@@ -311,7 +311,7 @@ function buildCostIntelligenceTab(m: AggregatedMetrics, roiConfig: RoiConfig): s
       const valueGenerated = hoursSaved * roiConfig.hourlyRate;
       const aiCost = m.currentMonth.estimatedCost;
       const roiMult = aiCost > 0 ? (valueGenerated / aiCost) : 0;
-      const roiColor = roiMult >= 10 ? 'var(--stage-4)' : roiMult >= 3 ? '#f9e2af' : 'var(--stage-1)';
+      const roiColor = roiMult >= 10 ? 'var(--stage-4)' : roiMult >= 3 ? 'var(--warning)' : 'var(--stage-1)';
       const fmtH = (h: number) => h < 1 ? `${Math.round(h * 60)}min` : `${h.toFixed(1)}h`;
       return `
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:14px;margin-bottom:20px;">
@@ -380,19 +380,19 @@ function buildCostIntelligenceTab(m: AggregatedMetrics, roiConfig: RoiConfig): s
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:14px;margin-top:16px;">
       <div class="mini-card">
         <div class="mini-label">Today's Z-Score ${tip('Statistical measure of how unusual today\'s spend is vs. your 30-day average. >2σ = notable spike, >3σ = strong anomaly.')}</div>
-        <div class="mini-val data-text" style="color:${Math.abs(anomaly.todayZScore) > 2 ? '#FF4D4D' : 'var(--text-primary)'}">${anomaly.todayZScore.toFixed(2)}σ</div>
+        <div class="mini-val data-text" style="color:${Math.abs(anomaly.todayZScore) > 2 ? 'var(--red-soft)' : 'var(--text-primary)'}">${anomaly.todayZScore.toFixed(2)}σ</div>
       </div>
       <div class="mini-card">
         <div class="mini-label">Runaway Sessions ${tip('Sessions that exceeded a high token or cost threshold - indicating potentially uncontrolled AI usage.')}</div>
-        <div class="mini-val data-text" style="color:${anomaly.runawaySessionsCount > 0 ? '#FF4D4D' : 'var(--stage-4)'}">${anomaly.runawaySessionsCount}</div>
+        <div class="mini-val data-text" style="color:${anomaly.runawaySessionsCount > 0 ? 'var(--red-soft)' : 'var(--stage-4)'}">${anomaly.runawaySessionsCount}</div>
       </div>
       <div class="mini-card">
         <div class="mini-label">Burn Acceleration ${tip('Ratio of last 7 days spend vs. the prior 7 days. >1.2× = accelerating spend trend.')}</div>
-        <div class="mini-val data-text" style="color:${anomaly.burnAcceleration > 1.2 ? '#f9e2af' : 'var(--text-primary)'}">${anomaly.burnAcceleration.toFixed(2)}×</div>
+        <div class="mini-val data-text" style="color:${anomaly.burnAcceleration > 1.2 ? 'var(--warning)' : 'var(--text-primary)'}">${anomaly.burnAcceleration.toFixed(2)}×</div>
       </div>
       <div class="mini-card">
         <div class="mini-label">Consecutive High Days ${tip('Number of consecutive days with above-average spending.')}</div>
-        <div class="mini-val data-text" style="color:${anomaly.consecutiveHighDays >= 3 ? '#f9e2af' : 'var(--text-primary)'}">${anomaly.consecutiveHighDays}</div>
+        <div class="mini-val data-text" style="color:${anomaly.consecutiveHighDays >= 3 ? 'var(--warning)' : 'var(--text-primary)'}">${anomaly.consecutiveHighDays}</div>
       </div>
     </div>
   </div>
@@ -443,7 +443,7 @@ function buildCostIntelligenceTab(m: AggregatedMetrics, roiConfig: RoiConfig): s
 
 function buildAcceptanceSection(a: AcceptanceMetrics): string {
   const pct = Math.round(a.acceptanceRate * 100);
-  const rateColor = pct >= 30 ? 'var(--stage-4)' : pct >= 10 ? '#f9e2af' : 'var(--stage-1)';
+  const rateColor = pct >= 30 ? 'var(--stage-4)' : pct >= 10 ? 'var(--warning)' : 'var(--stage-1)';
   const rateLabel = pct >= 30 ? 'Good' : pct >= 10 ? 'Fair' : a.triggered === 0 ? 'No data yet' : 'Low';
   const sinceStr = a.since.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 
@@ -511,12 +511,12 @@ ${assets.csp}
   .data-text { font-family:var(--font-data); }
   ${navCss()}
   .btn { background:transparent; border:1px solid var(--border); color:var(--text-primary); padding:8px 16px; border-radius:4px; cursor:pointer; font-size:0.85em; font-weight:500; transition:all 0.2s; }
-  .btn:hover { background:rgba(255,255,255,0.05); }
+  .btn:hover { background:rgba(var(--fg-rgb),0.05); }
   .btn.is-loading { opacity:0.7; pointer-events:none; }
-  .btn.is-loading::after { content:""; display:inline-block; width:10px; height:10px; border:2px solid rgba(255,255,255,0.3); border-top-color:white; border-radius:50%; animation:spin 0.7s linear infinite; margin-left:6px; vertical-align:middle; }
+  .btn.is-loading::after { content:""; display:inline-block; width:10px; height:10px; border:2px solid rgba(var(--fg-rgb),0.3); border-top-color:white; border-radius:50%; animation:spin 0.7s linear infinite; margin-left:6px; vertical-align:middle; }
   .cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:16px; margin-bottom:32px; }
   .card { background:var(--bg-surface); border:1px solid var(--border); border-radius:4px; padding:20px; transition:transform 0.2s; }
-  .card:hover { transform:translateY(-2px); box-shadow:0 4px 20px rgba(0,0,0,0.5); }
+  .card:hover { transform:translateY(-2px); box-shadow:0 4px 20px rgba(var(--shadow-rgb),0.5); }
   .card-label { font-size:0.75em; color:var(--text-secondary); text-transform:uppercase; letter-spacing:0.05em; margin-bottom:8px; font-weight:500; }
   .card-value { font-size:2em; font-weight:500; color:var(--text-primary); margin:4px 0; }
   .section { background:var(--bg-surface); border:1px solid var(--border); border-radius:8px; padding:24px; margin-bottom:24px; }
@@ -527,15 +527,15 @@ ${assets.csp}
   th { text-align:left; padding:11px 14px; background:var(--bg-surface-high); color:var(--text-secondary); font-size:0.72em; text-transform:uppercase; letter-spacing:0.05em; border-bottom:1px solid var(--border); font-weight:500; }
   td { padding:11px 14px; border-bottom:1px solid var(--border); font-size:0.88em; }
   tr:last-child td { border-bottom:none; }
-  tr:hover td { background:rgba(255,255,255,0.02); }
+  tr:hover td { background:rgba(var(--fg-rgb),0.02); }
   .mini-card { background:var(--bg-surface-high); border-radius:4px; padding:14px; }
   .mini-label { font-size:0.72em; color:var(--text-secondary); text-transform:uppercase; letter-spacing:0.05em; margin-bottom:6px; font-weight:500; }
   .mini-val { font-size:1.3em; font-weight:600; color:var(--text-primary); }
-  .loading-bar{position:fixed;top:0;left:0;right:0;z-index:100;height:3px;background:rgba(0,122,255,0.15);overflow:hidden;}
+  .loading-bar{position:fixed;top:0;left:0;right:0;z-index:100;height:3px;background:rgba(var(--primary-rgb),0.15);overflow:hidden;}
   .loading-bar-fill{height:100%;width:40%;background:var(--primary);border-radius:0 2px 2px 0;animation:loadslide 1.4s ease-in-out infinite;}
   @keyframes loadslide{0%{transform:translateX(-100%)}60%{transform:translateX(280%)}100%{transform:translateX(280%)}}
-  .loading-banner{background:rgba(0,122,255,0.08);border-bottom:1px solid rgba(0,122,255,0.2);padding:8px 32px;font-size:0.82em;color:#6db3ff;display:flex;align-items:center;gap:8px;}
-  .loading-spinner{width:12px;height:12px;border:2px solid rgba(0,122,255,0.3);border-top-color:var(--primary);border-radius:50%;animation:spin 0.7s linear infinite;flex-shrink:0;}
+  .loading-banner{background:rgba(var(--primary-rgb),0.08);border-bottom:1px solid rgba(var(--primary-rgb),0.2);padding:8px 32px;font-size:0.82em;color:var(--primary-soft);display:flex;align-items:center;gap:8px;}
+  .loading-spinner{width:12px;height:12px;border:2px solid rgba(var(--primary-rgb),0.3);border-top-color:var(--primary);border-radius:50%;animation:spin 0.7s linear infinite;flex-shrink:0;}
   @keyframes spin{to{transform:rotate(360deg)}}
 </style>
 </head>

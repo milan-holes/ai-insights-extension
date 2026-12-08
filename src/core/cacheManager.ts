@@ -12,7 +12,7 @@ import { CacheEntry, Session, Interaction } from '../types';
 
 const MAX_CACHE_SIZE = 1000;
 const CACHE_FILE = 'session-parse-cache.json';
-const CACHE_VERSION = 1;
+const CACHE_VERSION = 3;
 
 interface SerializedInteraction extends Omit<Interaction, 'timestamp'> {
   timestamp: string;

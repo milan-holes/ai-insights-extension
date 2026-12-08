@@ -7,7 +7,7 @@ import * as path from 'path';
 import * as os from 'os';
 import { BaseProvider } from './base';
 import { Session, Interaction } from '../types';
-import { calculateCost } from '../core/costEstimation';
+import { resolveInteractionCost } from '../core/costEstimation';
 import { extractContextRefs } from '../core/contextReferences';
 
 export class ClaudeCodeProvider extends BaseProvider {
@@ -131,6 +131,9 @@ export class ClaudeCodeProvider extends BaseProvider {
           const cacheReadTokens = usage.cache_read_input_tokens || usage.cache_read || 0;
           const cacheWriteTokens = usage.cache_creation_input_tokens || usage.cache_write || 0;
           const thinkingTokens = usage.thinking_tokens || usage.thinking || 0;
+          // Claude Code splits cache writes by TTL; a 1-hour write bills at 2x input.
+          const cacheWrite1hTokens: number = usage.cache_creation?.ephemeral_1h_input_tokens || 0;
+          const fastMode = usage.speed === 'fast';
           const model = entry.model || entry.message?.model || 'claude';
           const serverToolUse = usage.server_tool_use || {};
           const webSearchRequests: number = serverToolUse.web_search_requests || 0;
@@ -195,6 +198,8 @@ export class ClaudeCodeProvider extends BaseProvider {
             contextRefs: extractContextRefs(pendingUserFullText),
             webSearchRequests: webSearchRequests > 0 ? webSearchRequests : undefined,
             webFetchRequests: webFetchRequests > 0 ? webFetchRequests : undefined,
+            cacheWrite1hTokens: cacheWrite1hTokens > 0 ? cacheWrite1hTokens : undefined,
+            fastMode: fastMode || undefined,
           });
           pendingUserPreview = undefined; // consumed by first assistant turn after this user message
           pendingUserFullText = undefined;
@@ -207,8 +212,9 @@ export class ClaudeCodeProvider extends BaseProvider {
       const totalCacheReadTokens = interactions.reduce((s, i) => s + i.cacheReadTokens, 0);
       const totalCacheWriteTokens = interactions.reduce((s, i) => s + i.cacheWriteTokens, 0);
       const peakEffectiveContextTokens = interactions.reduce((m, i) => Math.max(m, i.effectiveContextTokens), 0);
-      const primaryModel = interactions[interactions.length - 1]?.model || 'claude';
-      const estimatedCostUsd = calculateCost(primaryModel, totalInputTokens, totalOutputTokens, totalCacheReadTokens, totalCacheWriteTokens);
+      // Per request, not over session totals: each request has its own model, cache TTL
+      // split and prompt-size tier.
+      const estimatedCostUsd = interactions.reduce((s, i) => s + resolveInteractionCost('claudeCode', i).usd, 0);
 
       return {
         id: path.basename(filePath, '.jsonl'),

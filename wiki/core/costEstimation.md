@@ -14,7 +14,13 @@ function calculateCost(
   outputTokens: number,
   cacheReadTokens?: number, // default 0
   cacheWriteTokens?: number, // default 0
-  options?: { shape?: 'direct' | 'copilot'; calibrate?: boolean },
+  options?: {
+    shape?: 'direct' | 'additive' | 'copilot';
+    calibrate?: boolean;
+    singleRequest?: boolean;      // allow the per-request long-context tier
+    cacheWrite1hTokens?: number;  // part of cacheWriteTokens with a 1-hour TTL
+    fastMode?: boolean;           // price at the <key>-fast entry
+  },
 ): number; // USD
 
 // Decides between the provider's own billed figure and our estimate. The single
@@ -25,7 +31,10 @@ function resolveInteractionCost(provider: ProviderId, interaction): {
   breakdown?: CostBreakdown;
 };
 
-function billingShapeFor(provider: ProviderId): 'direct' | 'copilot';
+function billingShapeFor(provider: ProviderId): 'direct' | 'additive' | 'copilot';
+// Every option that describes one interaction of `provider` (shape, tier, TTL, fast).
+// Use it whenever an interaction is priced outside resolveInteractionCost().
+function costOptionsFor(provider: ProviderId, interaction): CostOptions;
 function weakestCostSource(sources: Iterable<CostSource>): CostSource;
 ```
 
@@ -91,17 +100,60 @@ matched **no** key and silently fell back to the $2/$8 default rates.
 
 ## Cost formula
 
-### `direct` shape (default) - the provider bills us at its published rates
+### `direct` and `additive` shapes - the provider bills us at its published rates
 
 ```
 cost = (uncachedInput × inputRate)
      + (cacheReadTokens × cachedInputRate)
-     + (cacheWriteTokens × cacheCreationRate)
+     + ((cacheWriteTokens − cacheWrite1hTokens) × cacheCreationRate)
+     + (cacheWrite1hTokens × cacheCreation1hRate)      // default 2 × inputRate
      + (outputTokens × outputRate)
 ```
 
-Where `uncachedInput = inputTokens - cacheReadTokens - cacheWriteTokens`. Used by
-Claude Code and Codex, which report real `cacheWriteTokens` themselves.
+The two shapes differ only in what `inputTokens` means in the provider's log:
+
+| Shape | `inputTokens` is | `uncachedInput` | Prompt size (for tiers) | Provider |
+| --- | --- | --- | --- | --- |
+| `direct` | the whole prompt; cache reads/writes are subsets (OpenAI) | `input − read − write` | `input + write` | Codex, JetBrains, VS, Antigravity |
+| `additive` | only the uncached remainder, beside reads/writes (Anthropic) | `input` | `input + read + write` | Claude Code |
+
+Before `additive` existed, Claude Code ran under `direct`, so its fresh input was
+subtracted from itself and billed as $0.
+
+### Rate variants: fast mode and long-context tier
+
+`resolveInteractionCost()` / `costOptionsFor()` move from the model's base entry to a
+variant before pricing (`selectPricingKey()`):
+
+1. `fastMode` and a `<key>-fast` entry exist → that entry (one rate for the whole window).
+2. Else `singleRequest`, the base entry has `longContextThresholdTokens`, and the
+   prompt size exceeds it → `<key>-long-context`.
+
+`singleRequest` is set for providers whose `Interaction` is always one API request
+(`claudeCode`, `codex`), and per turn where a provider knows it (`Interaction.singleRequest`).
+Session totals and turns of unknown shape are never tiered: their summed prompt would
+cross the threshold when no single request did.
+
+| Copilot source | Per-request data | Pricing |
+| --- | --- | --- |
+| Chat file with real `result.metadata.promptTokens` | the turn's **last** request only (an 11-round agent turn reports a ~31K prompt) | `singleRequest: true` → tiered |
+| Debug log, one request in the turn | that request | `singleRequest: true` → tiered |
+| Debug log, several requests, no complete billed figure | each request (`Interaction.requests`) | each request priced and tiered on its own, summed |
+| Debug log, fully billed | – | GitHub's billed figure |
+| Copilot CLI `session.shutdown` segment totals, transcripts without a debug log | none | not tiered |
+
+Billed calibration samples (`observeBilledRequests()`) are single requests and are always
+tiered, so a long-context charge is compared with a long-context prediction. This is also why the Claude Code and Codex
+parsers now sum per-interaction costs for `session.estimatedCostUsd` instead of pricing
+session totals once.
+
+| Field on the base entry | Meaning |
+| --- | --- |
+| `longContextThresholdTokens` | Published tier threshold (Haiku 5.5: 100K; GPT-6.x / GPT-5.6 Sol: 272K; GPT-5.6 Luna / Grok: 200K) |
+| `cacheCreation1hCostPerMillion` | Optional; absent → 2 × input (Anthropic's documented multiplier for every model) |
+
+`CostBreakdown.pricingKey` names the entry actually used and `uncachedInputTokens` the
+fresh-input count.
 
 ### `copilot` shape - routed through GitHub Copilot
 
@@ -227,6 +279,14 @@ and it moves with cache state. Two `gpt-5.3-codex` requests on the same machine:
 A **2.46x** difference, with the cheaper request having the *larger* input. Billing is
 token-based and cache-sensitive, not flat per request. The savings figure is sound in
 kind; its accuracy now rests on the calibrated formula above rather than on list rates.
+
+**Counterfactual counted once (2026-12-08).** "Cost without caching" is
+`calculateCostWithoutCache(provider, interaction)`: the whole prompt billed as fresh input in
+the provider's shape and rate variant. The prompt is `input + read + write` under `additive`
+and `inputTokens` alone under `direct` / `copilot`, where cached tokens are already part of it.
+It used to pass `inputTokens + cacheReadTokens` for every provider, which counted Codex and
+Copilot cached tokens twice (verified: 753/753 Codex records have `cached_input_tokens ≤
+input_tokens`) and left Claude Code cache writes out of the no-cache side.
 
 ### Update (2026-10-03): absolute figures are now exact where a debug log exists
 

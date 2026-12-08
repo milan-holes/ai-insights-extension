@@ -188,21 +188,21 @@ export class BenchmarkViewProvider {
   .check-label { display: flex; flex-direction: column; gap: 2px; }
   .check-name { font-size: 12px; font-weight: 500; color: var(--text-primary); }
   .check-desc { font-size: 11px; color: var(--text-secondary); line-height: 1.4; }
-  .family-badge { font-size: 9px; font-weight: 600; letter-spacing: 0.8px; padding: 1px 5px; border-radius: 3px; background: rgba(255,255,255,0.07); color: var(--text-secondary); text-transform: uppercase; width: fit-content; }
+  .family-badge { font-size: 9px; font-weight: 600; letter-spacing: 0.8px; padding: 1px 5px; border-radius: 3px; background: rgba(var(--fg-rgb),0.07); color: var(--text-secondary); text-transform: uppercase; width: fit-content; }
   .rot-chips { display: flex; gap: 4px; flex-wrap: wrap; }
   .rot-chip { border: 1px solid var(--border); border-radius: 6px; padding: 4px 10px; font-size: 11px; font-weight: 500; color: var(--text-secondary); cursor: pointer; transition: all 0.15s; background: transparent; font-family: var(--font-primary); }
-  .rot-chip.active { background: var(--primary); border-color: var(--primary); color: #fff; }
+  .rot-chip.active { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
   .bench-input { width: 100%; background: var(--bg-base); border: 1px solid var(--border); border-radius: 7px; padding: 7px 10px; color: var(--text-primary); font-size: 12px; font-family: var(--font-primary); outline: none; }
-  .bench-input:focus { border-color: rgba(0,122,255,0.4); }
+  .bench-input:focus { border-color: rgba(var(--primary-rgb),0.4); }
   .bench-select { width: 100%; background: var(--bg-base); border: 1px solid var(--border); border-radius: 7px; padding: 7px 10px; color: var(--text-primary); font-size: 12px; font-family: var(--font-primary); outline: none; cursor: pointer; }
   .key-row { display: flex; gap: 6px; }
   .key-row .bench-input { flex: 1; }
   .btn-save { background: var(--bg-surface-high); border: 1px solid var(--border); border-radius: 7px; padding: 7px 12px; color: var(--text-secondary); font-size: 11px; font-family: var(--font-primary); cursor: pointer; white-space: nowrap; transition: all 0.15s; }
-  .btn-save:hover { color: var(--text-primary); border-color: rgba(255,255,255,0.15); }
-  .btn-run { width: 100%; padding: 11px; background: var(--primary); border: none; border-radius: 8px; color: #fff; font-size: 13px; font-weight: 600; font-family: var(--font-primary); cursor: pointer; transition: opacity 0.15s; margin-top: 4px; }
+  .btn-save:hover { color: var(--text-primary); border-color: rgba(var(--fg-rgb),0.15); }
+  .btn-run { width: 100%; padding: 11px; background: var(--primary); border: none; border-radius: 8px; color: var(--on-primary); font-size: 13px; font-weight: 600; font-family: var(--font-primary); cursor: pointer; transition: opacity 0.15s; margin-top: 4px; }
   .btn-run:hover { opacity: 0.88; }
   .btn-run:disabled { opacity: 0.4; cursor: not-allowed; }
-  .btn-stop { width: 100%; padding: 11px; background: var(--danger); border: none; border-radius: 8px; color: #fff; font-size: 13px; font-weight: 600; font-family: var(--font-primary); cursor: pointer; transition: opacity 0.15s; margin-top: 4px; display: none; }
+  .btn-stop { width: 100%; padding: 11px; background: var(--danger); border: none; border-radius: 8px; color: var(--on-primary); font-size: 13px; font-weight: 600; font-family: var(--font-primary); cursor: pointer; transition: opacity 0.15s; margin-top: 4px; display: none; }
   .btn-stop:hover { opacity: 0.88; }
   .btn-stop:disabled { opacity: 0.4; cursor: not-allowed; }
 
@@ -212,9 +212,9 @@ export class BenchmarkViewProvider {
   .result-tab { padding: 7px 14px 11px; font-size: 12.5px; font-weight: 500; color: var(--text-secondary); background: transparent; border: none; cursor: pointer; font-family: var(--font-primary); position: relative; transition: color 0.15s; }
   .result-tab:hover { color: var(--text-primary); }
   .result-tab.active { color: var(--text-primary); font-weight: 600; }
-  .result-tab.active::after { content: ''; position: absolute; left: 8px; right: 8px; bottom: -1px; height: 2px; background: #39FF14; border-radius: 2px; }
+  .result-tab.active::after { content: ''; position: absolute; left: 8px; right: 8px; bottom: -1px; height: 2px; background: var(--success); border-radius: 2px; }
   .btn-export { background: transparent; border: 1px solid var(--border); border-radius: 6px; padding: 5px 12px; color: var(--text-secondary); font-size: 11px; font-family: var(--font-primary); cursor: pointer; white-space: nowrap; transition: all 0.15s; margin-bottom: 8px; }
-  .btn-export:hover:not(:disabled) { color: var(--text-primary); border-color: rgba(255,255,255,0.2); }
+  .btn-export:hover:not(:disabled) { color: var(--text-primary); border-color: rgba(var(--fg-rgb),0.2); }
   .btn-export:disabled { opacity: 0.25; cursor: not-allowed; }
   .result-view { display: none; }
   .result-view.active { display: block; }
@@ -228,55 +228,55 @@ export class BenchmarkViewProvider {
   .bench-table-wrap { overflow-x: auto; }
   table { width: 100%; border-collapse: collapse; font-size: 12px; }
   th { text-align: left; padding: 8px 12px; font-size: 9px; letter-spacing: 1.5px; font-weight: 700; color: var(--text-secondary); text-transform: uppercase; border-bottom: 1px solid var(--border); white-space: nowrap; }
-  td { padding: 10px 12px; border-bottom: 1px solid rgba(255,255,255,0.04); vertical-align: top; }
-  tr:hover td { background: rgba(255,255,255,0.02); }
+  td { padding: 10px 12px; border-bottom: 1px solid rgba(var(--fg-rgb),0.04); vertical-align: top; }
+  tr:hover td { background: rgba(var(--fg-rgb),0.02); }
   .score-pill { display: inline-block; padding: 2px 7px; border-radius: 10px; font-size: 11px; font-weight: 600; }
-  .score-good { background: rgba(52,211,153,0.15); color: #34d399; }
-  .score-warn { background: rgba(251,191,36,0.15); color: #fbbf24; }
-  .score-bad  { background: rgba(248,113,113,0.15); color: #f87171; }
+  .score-good { background: rgba(var(--mint-rgb),0.15); color: var(--mint); }
+  .score-warn { background: rgba(var(--amber-rgb),0.15); color: var(--amber); }
+  .score-bad  { background: rgba(var(--rose-rgb),0.15); color: var(--rose); }
   .rot-badge { font-size: 10px; padding: 2px 6px; border-radius: 4px; font-weight: 600; }
-  .rot-fresh   { background: rgba(52,211,153,0.15); color: #34d399; }
-  .rot-warm    { background: rgba(251,191,36,0.12); color: #fbbf24; }
-  .rot-bloated { background: rgba(248,113,113,0.12); color: #f87171; }
-  .rot-critical{ background: rgba(248,113,113,0.25); color: #f87171; }
+  .rot-fresh   { background: rgba(var(--mint-rgb),0.15); color: var(--mint); }
+  .rot-warm    { background: rgba(var(--amber-rgb),0.12); color: var(--amber); }
+  .rot-bloated { background: rgba(var(--rose-rgb),0.12); color: var(--rose); }
+  .rot-critical{ background: rgba(var(--rose-rgb),0.25); color: var(--rose); }
   .technique-name { font-weight: 500; color: var(--text-primary); }
   .mono { font-family: 'SF Mono', 'Fira Code', monospace; font-size: 11px; }
   .empty-state { text-align: center; padding: 60px 20px; color: var(--text-secondary); }
   .empty-icon { font-size: 32px; margin-bottom: 12px; opacity: 0.5; }
   .empty-title { font-size: 14px; font-weight: 500; color: var(--text-primary); margin-bottom: 6px; }
   .section-title { font-size: 13px; font-weight: 600; color: var(--text-primary); margin-bottom: 14px; }
-  .error-banner { background: rgba(248,113,113,0.1); border: 1px solid rgba(248,113,113,0.2); border-radius: 8px; padding: 12px 16px; color: #f87171; font-size: 12px; margin-bottom: 16px; display: none; }
+  .error-banner { background: rgba(var(--rose-rgb),0.1); border: 1px solid rgba(var(--rose-rgb),0.2); border-radius: 8px; padding: 12px 16px; color: var(--rose); font-size: 12px; margin-bottom: 16px; display: none; }
   .key-status { font-size: 11px; color: var(--success); margin-top: 4px; display: none; }
   .adapter-status { font-size: 11px; margin-top: 6px; min-height: 16px; }
   .avail-badge { font-size: 10px; padding: 1px 6px; border-radius: 4px; margin-top: 3px; display: none; }
-  .avail-ok { background: rgba(52,211,153,0.12); color: #34d399; display: inline-block; }
-  .avail-warn { background: rgba(251,191,36,0.12); color: #fbbf24; display: inline-block; cursor: help; }
+  .avail-ok { background: rgba(var(--mint-rgb),0.12); color: var(--mint); display: inline-block; }
+  .avail-warn { background: rgba(var(--amber-rgb),0.12); color: var(--amber); display: inline-block; cursor: help; }
   .check-row.unavailable { opacity: 0.55; }
 
   /* Experiment notice */
-  .experiment-notice { display: flex; align-items: flex-start; gap: 10px; background: rgba(251,191,36,0.07); border: 1px solid rgba(251,191,36,0.22); border-radius: 8px; padding: 11px 14px; margin-bottom: 18px; }
+  .experiment-notice { display: flex; align-items: flex-start; gap: 10px; background: rgba(var(--amber-rgb),0.07); border: 1px solid rgba(var(--amber-rgb),0.22); border-radius: 8px; padding: 11px 14px; margin-bottom: 18px; }
   .experiment-notice-icon { font-size: 15px; flex-shrink: 0; margin-top: 1px; }
   .experiment-notice-body { display: flex; flex-direction: column; gap: 3px; }
-  .experiment-notice-title { font-size: 12px; font-weight: 600; color: #fbbf24; }
+  .experiment-notice-title { font-size: 12px; font-weight: 600; color: var(--amber); }
   .experiment-notice-text { font-size: 11px; color: var(--text-secondary); line-height: 1.5; }
 
   /* Confirm modal */
-  .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.65); z-index: 100; display: none; align-items: center; justify-content: center; }
+  .modal-overlay { position: fixed; inset: 0; background: rgba(var(--shadow-rgb),0.65); z-index: 100; display: none; align-items: center; justify-content: center; }
   .modal-overlay.visible { display: flex; }
-  .modal-box { background: var(--bg-surface); border: 1px solid rgba(255,255,255,0.1); border-radius: 12px; padding: 24px 26px; width: 360px; max-width: 90vw; display: flex; flex-direction: column; gap: 16px; box-shadow: 0 24px 48px rgba(0,0,0,0.5); }
+  .modal-box { background: var(--bg-surface); border: 1px solid rgba(var(--fg-rgb),0.1); border-radius: 12px; padding: 24px 26px; width: 360px; max-width: 90vw; display: flex; flex-direction: column; gap: 16px; box-shadow: 0 24px 48px rgba(var(--shadow-rgb),0.5); }
   .modal-title { font-size: 14px; font-weight: 600; color: var(--text-primary); }
-  .modal-warning { font-size: 12px; color: #fbbf24; background: rgba(251,191,36,0.08); border: 1px solid rgba(251,191,36,0.18); border-radius: 7px; padding: 9px 12px; line-height: 1.5; }
+  .modal-warning { font-size: 12px; color: var(--amber); background: rgba(var(--amber-rgb),0.08); border: 1px solid rgba(var(--amber-rgb),0.18); border-radius: 7px; padding: 9px 12px; line-height: 1.5; }
   .modal-recap { display: flex; flex-direction: column; gap: 6px; background: var(--bg-base); border-radius: 7px; padding: 12px 14px; }
   .modal-recap-row { display: flex; justify-content: space-between; font-size: 12px; }
   .modal-recap-row span:first-child { color: var(--text-secondary); }
   .modal-recap-row span:last-child { color: var(--text-primary); font-weight: 500; }
   .modal-recap-divider { height: 1px; background: var(--border); margin: 4px 0; }
   .modal-recap-total span:first-child { color: var(--text-primary); font-weight: 600; }
-  .modal-recap-total span:last-child { color: #fbbf24; font-weight: 700; font-size: 13px; }
+  .modal-recap-total span:last-child { color: var(--amber); font-weight: 700; font-size: 13px; }
   .modal-actions { display: flex; gap: 8px; justify-content: flex-end; }
   .btn-modal-cancel { background: transparent; border: 1px solid var(--border); border-radius: 7px; padding: 8px 16px; color: var(--text-secondary); font-size: 12px; font-family: var(--font-primary); cursor: pointer; transition: all 0.15s; }
-  .btn-modal-cancel:hover { color: var(--text-primary); border-color: rgba(255,255,255,0.2); }
-  .btn-modal-confirm { background: var(--primary); border: none; border-radius: 7px; padding: 8px 18px; color: #fff; font-size: 12px; font-weight: 600; font-family: var(--font-primary); cursor: pointer; transition: opacity 0.15s; }
+  .btn-modal-cancel:hover { color: var(--text-primary); border-color: rgba(var(--fg-rgb),0.2); }
+  .btn-modal-confirm { background: var(--primary); border: none; border-radius: 7px; padding: 8px 18px; color: var(--on-primary); font-size: 12px; font-weight: 600; font-family: var(--font-primary); cursor: pointer; transition: opacity 0.15s; }
   .btn-modal-confirm:hover { opacity: 0.88; }
 </style>
 </head>
@@ -798,7 +798,7 @@ ${navPagebarHtml('benchmark', 'Technique Benchmark')}
       });
       const valid = scores.filter(s => s != null);
       const delta = valid.length >= 2 ? (valid[valid.length-1] - valid[0]).toFixed(1) : '—';
-      const deltaColor = typeof delta === 'string' && delta !== '—' && parseFloat(delta) < -2 ? 'color:#f87171' : 'color:#34d399';
+      const deltaColor = typeof delta === 'string' && delta !== '—' && parseFloat(delta) < -2 ? 'color:var(--rose)' : 'color:var(--mint)';
 
       html += '<tr><td class="technique-name">' + (techName[tid]||tid) + '</td>';
       scores.forEach(s => { html += '<td>' + (s != null ? scorePill(s, false) : '—') + '</td>'; });
@@ -822,7 +822,7 @@ ${navPagebarHtml('benchmark', 'Technique Benchmark')}
     let html = '';
     results.slice().reverse().forEach(r => {
       const header = (techName[r.techniqueId]||r.techniqueId) + ' × ' + (taskName[r.taskId]||r.taskId) + ' × ' + r.rotState + ' (run ' + r.run + ')';
-      const statusColor = r.error ? '#f87171' : '#34d399';
+      const statusColor = r.error ? 'var(--rose)' : 'var(--mint)';
       html += \`<details style="margin-bottom:10px; background: var(--bg-surface); border: 1px solid var(--border); border-radius:8px; padding:12px 14px;">
         <summary style="cursor:pointer; font-size:12px; font-weight:500; color:var(--text-primary);">
           <span style="color:\${statusColor}; margin-right:6px;">\${r.error ? '✗' : '✓'}</span>\${header}
@@ -841,7 +841,7 @@ ${navPagebarHtml('benchmark', 'Technique Benchmark')}
           <div><span style="color:var(--text-secondary)">Task success:</span> \${r.quality.taskSuccessScore}/10</div>
           \` : ''}
         </div>
-        \${r.error ? '<div style="margin-top:10px; color:#f87171; font-size:11px;">Error: ' + r.error + '</div>' : ''}
+        \${r.error ? '<div style="margin-top:10px; color:var(--rose); font-size:11px;">Error: ' + r.error + '</div>' : ''}
         \${r.quality?.reasoning ? '<div style="margin-top:10px; font-size:11px; color:var(--text-secondary);">Judge: ' + r.quality.reasoning + '</div>' : ''}
         \${r.response ? '<details style="margin-top:10px;"><summary style="font-size:11px; cursor:pointer; color:var(--text-secondary);">Response</summary><pre style="margin-top:8px; font-size:11px; white-space:pre-wrap; color:var(--text-primary); line-height:1.5;">' + r.response.replace(/</g,'&lt;').slice(0,2000) + '</pre></details>' : ''}
       </details>\`;

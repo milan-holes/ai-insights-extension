@@ -15,7 +15,7 @@ import {
   AnomalyFlags,
   SessionComplexityMetrics,
 } from '../types';
-import { calculateCost } from './costEstimation';
+import { resolveInteractionCost } from './costEstimation';
 import { toLocalDateKey } from './dateUtils';
 
 const DEFAULT_THRESHOLDS: AlertThresholds = {
@@ -167,7 +167,7 @@ export function computeAnomalyFlags(
   // Runaway sessions: token OR cost over threshold
   const runawaySessionsCount = sessions.filter(sess => {
     const sessCost = sess.interactions.reduce(
-      (s, i) => s + calculateCost(i.model, i.inputTokens, i.outputTokens, i.cacheReadTokens, i.cacheWriteTokens), 0
+      (s, i) => s + resolveInteractionCost(sess.provider, i).usd, 0
     );
     return sess.totalTokens > thresholds.runawaySessionTokens || sessCost > thresholds.runawaySessionCostUsd;
   }).length;
@@ -240,7 +240,7 @@ export function computeSessionComplexity(
     totalDurationMs += Math.max(0, durationMs);
 
     const sessCost = sess.interactions.reduce(
-      (s, i) => s + calculateCost(i.model, i.inputTokens, i.outputTokens, i.cacheReadTokens, i.cacheWriteTokens), 0
+      (s, i) => s + resolveInteractionCost(sess.provider, i).usd, 0
     );
 
     if (durationMs > LONG_SESSION_MS) {

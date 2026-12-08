@@ -2,7 +2,7 @@
  * Session aggregator - merges data from all providers into unified metrics.
  */
 import { Session, DailyUsage, AggregatedMetrics, ProviderMetrics, ProviderId, AggregationConfig, ModelUsageMetrics, CostSource, PromptPrefixSummary } from '../types';
-import { billingShapeFor, calculateCost, calculateCostBreakdown, resolveInteractionCost, weakestCostSource } from './costEstimation';
+import { calculateCostBreakdown, calculateCostWithoutCache, costOptionsFor, resolveInteractionCost, weakestCostSource } from './costEstimation';
 import { calculateEnvironmentalImpact } from './environmentalImpact';
 import { toLocalDateKey } from './dateUtils';
 import {
@@ -234,7 +234,7 @@ function buildMetrics(sessions: Session[]): ProviderMetrics {
       const resolved = resolveInteractionCost(sess.provider, i);
       const costBreakdown = resolved.breakdown ?? calculateCostBreakdown(
         i.model, i.inputTokens, i.outputTokens, i.cacheReadTokens, i.cacheWriteTokens,
-        { shape: billingShapeFor(sess.provider) },
+        costOptionsFor(sess.provider, i),
       );
       const iCost = resolved.usd;
       costSources.push(resolved.source);
@@ -263,7 +263,7 @@ function buildMetrics(sessions: Session[]): ProviderMetrics {
       };
       model.totalTokens += i.totalTokens;
       model.inputTokens += i.inputTokens;
-      model.uncachedInputTokens += Math.max(0, i.inputTokens - i.cacheReadTokens - i.cacheWriteTokens);
+      model.uncachedInputTokens += costBreakdown.uncachedInputTokens;
       model.outputTokens += i.outputTokens;
       model.thinkingTokens += i.thinkingTokens;
       model.cacheReadTokens += i.cacheReadTokens;
@@ -280,10 +280,7 @@ function buildMetrics(sessions: Session[]): ProviderMetrics {
 
       // Compute cache savings: what would it have cost with no caching?
       if (i.cacheReadTokens > 0) {
-        const costWithoutCache = calculateCost(
-          i.model, i.inputTokens + i.cacheReadTokens, i.outputTokens, 0, 0,
-          { shape: billingShapeFor(sess.provider) },
-        );
+        const costWithoutCache = calculateCostWithoutCache(sess.provider, i);
         const costWithCache = iCost;
         cacheSavingsUsd += Math.max(0, costWithoutCache - costWithCache);
       }

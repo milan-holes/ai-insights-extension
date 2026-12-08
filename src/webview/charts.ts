@@ -3,7 +3,7 @@
  */
 import * as vscode from 'vscode';
 import { AggregatedMetrics } from '../types';
-import { designTokensCss } from './designSystem';
+import { designTokensCss, chartThemeScript } from './designSystem';
 import { webviewAssets, WebviewAssets } from './navShared';
 
 export class ChartsProvider {
@@ -53,7 +53,7 @@ export class ChartsProvider {
     // Model breakdown per day
     const allModels = new Set<string>();
     for (const d of recentDaily) { Object.keys(d.models).forEach(k => allModels.add(k)); }
-    const colorPalette = ['#007AFF', '#39FF14', '#FF4D4D', '#f093fb', '#00d2ff', '#ffd700', '#4ecdc4', '#ff8c94'];
+    const colorPalette = ['var(--primary)', 'var(--success)', 'var(--red-soft)', 'var(--pink)', '#00d2ff', 'var(--yellow)', '#4ecdc4', 'var(--rose-soft)'];
     const modelColors: Record<string, string> = {};
     let ci = 0;
     for (const model of allModels) { modelColors[model] = colorPalette[ci++ % colorPalette.length]; }
@@ -80,7 +80,7 @@ export class ChartsProvider {
     // Provider breakdown for doughnut
     const providerLabels = Object.keys(m.currentMonth.providerBreakdown);
     const providerData = Object.values(m.currentMonth.providerBreakdown);
-    const providerColors = ['#007AFF', '#39FF14', '#FF4D4D'];
+    const providerColors = ['var(--primary)', 'var(--success)', 'var(--red-soft)'];
 
     // Summary stats
     const avgDaily = recentDaily.length > 0
@@ -108,15 +108,15 @@ ${assets.csp}
   .chart-wrap { position:relative; height:400px; }
   .summary { display:grid; grid-template-columns:repeat(auto-fit, minmax(160px, 1fr)); gap:16px; margin-bottom:32px; }
   .summary-item { background:var(--bg-surface); border:1px solid var(--border); border-radius:4px; padding:20px; text-align:center; transition:transform 0.2s; }
-  .summary-item:hover { transform:translateY(-2px); box-shadow:0 4px 20px rgba(0,0,0,0.5); }
+  .summary-item:hover { transform:translateY(-2px); box-shadow:0 4px 20px rgba(var(--shadow-rgb),0.5); }
   .summary-value { font-size:2em; font-weight:500; color:var(--text-primary); margin-top:8px; }
   .summary-label { font-size:0.75em; color:var(--text-secondary); text-transform:uppercase; letter-spacing:0.05em; font-weight:500; }
   .hidden { display:none; }
-  .loading-bar{position:fixed;top:0;left:0;right:0;z-index:100;height:3px;background:rgba(0,122,255,0.15);overflow:hidden;}
+  .loading-bar{position:fixed;top:0;left:0;right:0;z-index:100;height:3px;background:rgba(var(--primary-rgb),0.15);overflow:hidden;}
   .loading-bar-fill{height:100%;width:40%;background:var(--primary);border-radius:0 2px 2px 0;animation:loadslide 1.4s ease-in-out infinite;}
   @keyframes loadslide{0%{transform:translateX(-100%)}60%{transform:translateX(280%)}100%{transform:translateX(280%)}}
-  .loading-banner{background:rgba(0,122,255,0.08);border-bottom:1px solid rgba(0,122,255,0.2);padding:8px 32px;font-size:0.82em;color:#6db3ff;display:flex;align-items:center;gap:8px;}
-  .loading-spinner{width:12px;height:12px;border:2px solid rgba(0,122,255,0.3);border-top-color:var(--primary);border-radius:50%;animation:spin 0.7s linear infinite;flex-shrink:0;}
+  .loading-banner{background:rgba(var(--primary-rgb),0.08);border-bottom:1px solid rgba(var(--primary-rgb),0.2);padding:8px 32px;font-size:0.82em;color:var(--primary-soft);display:flex;align-items:center;gap:8px;}
+  .loading-spinner{width:12px;height:12px;border:2px solid rgba(var(--primary-rgb),0.3);border-top-color:var(--primary);border-radius:50%;animation:spin 0.7s linear infinite;flex-shrink:0;}
   @keyframes spin{to{transform:rotate(360deg)}}
 </style></head>
 <body>
@@ -138,7 +138,7 @@ ${assets.csp}
 
     <div class="summary-item" ${m.byProvider.copilot?.cacheTokensEstimated ? `title="Blended across all providers. Includes calculated (not measured) GitHub Copilot cache estimates - see the Copilot provider wiki page."` : ''}>
       <div class="summary-label">Cache Hit Rate${m.byProvider.copilot?.cacheTokensEstimated ? ' 🧮' : ''}</div>
-      <div class="summary-value data-text" style="color:${cacheHitPct >= 20 ? '#39FF14' : '#f9e2af'}">${cacheHitPct}%</div>
+      <div class="summary-value data-text" style="color:${cacheHitPct >= 20 ? 'var(--success)' : 'var(--warning)'}">${cacheHitPct}%</div>
     </div>
 
   </div>
@@ -171,13 +171,14 @@ ${assets.csp}
   </div>
 
 <script nonce="${assets.nonce}" src="${assets.chartJsUri}"></script>
+${chartThemeScript(assets.nonce)}
 <script nonce="${assets.nonce}">
   Chart.defaults.font.family = "'Inter', system-ui, sans-serif";
-  Chart.defaults.color = "#c1c6d7";
+  Chart.defaults.color = "var(--text-label)";
 
   const labels = ${JSON.stringify(dailyLabels)};
-  const gridColor = 'rgba(255,255,255,0.05)';
-  const tickColor = '#c1c6d7';
+  const gridColor = 'rgba(var(--fg-rgb),0.05)';
+  const tickColor = 'var(--text-label)';
   const axisOpts = { ticks: { color: tickColor }, grid: { color: gridColor } };
 
   // Total tokens + sessions overlay
@@ -186,8 +187,8 @@ ${assets.csp}
     data: {
       labels,
       datasets: [
-        { label: 'Tokens', data: ${JSON.stringify(dailyTokens)}, backgroundColor: 'rgba(0,122,255,0.6)', yAxisID: 'y' },
-        { label: 'Sessions', data: ${JSON.stringify(dailySessions)}, type: 'line', borderColor: '#FF4D4D', backgroundColor: 'rgba(255,77,77,0.1)', yAxisID: 'y1', pointRadius: 4 }
+        { label: 'Tokens', data: ${JSON.stringify(dailyTokens)}, backgroundColor: 'rgba(var(--primary-rgb),0.6)', yAxisID: 'y' },
+        { label: 'Sessions', data: ${JSON.stringify(dailySessions)}, type: 'line', borderColor: 'var(--red-soft)', backgroundColor: 'rgba(var(--red-soft-rgb),0.1)', yAxisID: 'y1', pointRadius: 4 }
       ]
     },
     options: {
@@ -197,7 +198,7 @@ ${assets.csp}
         y1: { position: 'right', ...axisOpts, title: { display: true, text: 'Sessions', color: tickColor }, grid: { display: false } },
         x: { ...axisOpts, ticks: { ...axisOpts.ticks, maxRotation: 45 } }
       },
-      plugins: { legend: { labels: { color: '#e5e2e1' } } }
+      plugins: { legend: { labels: { color: 'var(--text-primary)' } } }
     }
   });
 
@@ -212,8 +213,8 @@ ${assets.csp}
         {
           label: 'Cache Hit Rate (%)',
           data: ${JSON.stringify(dailyCacheHitRate)},
-          borderColor: '#39FF14',
-          backgroundColor: 'rgba(57,255,20,0.08)',
+          borderColor: 'var(--success)',
+          backgroundColor: 'rgba(var(--success-rgb),0.08)',
           fill: true,
           yAxisID: 'y',
           pointRadius: 3,
@@ -227,7 +228,7 @@ ${assets.csp}
         y: { ...axisOpts, title: { display: true, text: 'Hit Rate (%)', color: tickColor }, min: 0, max: 100 },
         x: { ...axisOpts, ticks: { ...axisOpts.ticks, maxRotation: 45 } }
       },
-      plugins: { legend: { labels: { color: '#e5e2e1' } } }
+      plugins: { legend: { labels: { color: 'var(--text-primary)' } } }
     }
   });
 
@@ -241,7 +242,7 @@ ${assets.csp}
         x: { stacked: true, ...axisOpts, ticks: { ...axisOpts.ticks, maxRotation: 45 } },
         y: { stacked: true, ...axisOpts }
       },
-      plugins: { legend: { labels: { color: '#e5e2e1' } } }
+      plugins: { legend: { labels: { color: 'var(--text-primary)' } } }
     }
   });
 
@@ -250,9 +251,9 @@ ${assets.csp}
     type: 'doughnut',
     data: {
       labels: ${JSON.stringify(providerLabels)},
-      datasets: [{ data: ${JSON.stringify(providerData)}, backgroundColor: ${JSON.stringify(providerColors)}, borderColor: '#161b22', borderWidth: 2 }]
+      datasets: [{ data: ${JSON.stringify(providerData)}, backgroundColor: ${JSON.stringify(providerColors)}, borderColor: 'var(--bg-surface)', borderWidth: 2 }]
     },
-    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { color: '#e5e2e1' } } } }
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { color: 'var(--text-primary)' } } } }
   });
 
   // By repository
@@ -265,7 +266,7 @@ ${assets.csp}
         x: { stacked: true, ...axisOpts, ticks: { ...axisOpts.ticks, maxRotation: 45 } },
         y: { stacked: true, ...axisOpts }
       },
-      plugins: { legend: { labels: { color: '#e5e2e1' } } }
+      plugins: { legend: { labels: { color: 'var(--text-primary)' } } }
     }
   });
 

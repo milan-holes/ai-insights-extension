@@ -2,9 +2,9 @@
  * Cost estimation using per-model pricing data.
  */
 import pricingData from '../data/modelPricing.json';
-import { getCalibrationFactor } from './copilotBillingCalibration';
+import { getCalibrationFactor, observeBilledRequest } from './copilotBillingCalibration';
 import { modelHosting, normalizeModelName, stripModelVendor } from './modelNames';
-import { CostSource, Interaction, PricingSource, ProviderId } from '../types';
+import { BilledRequestSample, CostSource, Interaction, InteractionRequest, PricingSource, ProviderId } from '../types';
 
 export interface ModelPricingEntry {
   inputCostPerMillion: number;
@@ -13,6 +13,13 @@ export interface ModelPricingEntry {
   cacheCreationCostPerMillion?: number;
   /** Maximum input context window, when published. See src/core/contextWindow.ts. */
   contextWindowTokens?: number;
+  /**
+   * A single request whose prompt exceeds this many tokens is billed at the
+   * `<key>-long-context` entry instead. Only set where a vendor publishes the tier.
+   */
+  longContextThresholdTokens?: number;
+  /** 1-hour cache write rate. Absent => 2x input, Anthropic's published multiplier. */
+  cacheCreation1hCostPerMillion?: number;
 }
 
 const pricing = pricingData.pricing as Record<string, ModelPricingEntry>;
@@ -26,9 +33,13 @@ const FALLBACK_OUTPUT_COST_PER_MILLION = 8;
 /**
  * Which billing rules apply.
  *
- * - `direct` - the provider's own published per-token rates, charged as listed. The
- *   caller is expected to supply real `cacheWriteTokens` when the provider reports them
- *   (Claude Code and Codex do).
+ * - `direct` - the provider's own published per-token rates, charged as listed, for logs
+ *   where `inputTokens` is the whole prompt and cache reads/writes are subsets of it
+ *   (OpenAI semantics: Codex).
+ * - `additive` - the same list rates, for logs where `inputTokens` is only the uncached
+ *   remainder and cache reads/writes are counted *beside* it (Anthropic Messages API
+ *   semantics: Claude Code). Under `direct` that remainder was subtracted from itself and
+ *   billed as $0.
  * - `copilot` - routed through GitHub Copilot, which bills differently in one verified
  *   way: Copilot always writes the uncached prefix to the prompt cache, so **every
  *   non-cached input token is billed at the cache-creation rate**, not the input rate.
@@ -41,7 +52,7 @@ const FALLBACK_OUTPUT_COST_PER_MILLION = 8;
  * a per-model calibration factor reproduces GitHub's billing to 0.0009%. See
  * `wiki/copilot-billing-calibration.md`.
  */
-export type BillingShape = 'direct' | 'copilot';
+export type BillingShape = 'direct' | 'additive' | 'copilot';
 
 export interface CostOptions {
   /** Defaults to `direct`. */
@@ -51,6 +62,17 @@ export interface CostOptions {
    * meaningful with `shape: 'copilot'`; ignored otherwise. Defaults to true.
    */
   calibrate?: boolean;
+  /**
+   * The tokens describe exactly one API request, so the vendor's per-request prompt-size
+   * tier (`longContextThresholdTokens`) can be applied. Never set this for session totals
+   * or turns that fan out into several requests: their summed prompt would cross the
+   * threshold when no single request did.
+   */
+  singleRequest?: boolean;
+  /** The part of `cacheWriteTokens` written with a 1-hour TTL (billed at 2x input). */
+  cacheWrite1hTokens?: number;
+  /** The request ran in fast mode: priced at the `<key>-fast` entry when one exists. */
+  fastMode?: boolean;
 }
 
 export interface CostBreakdown {
@@ -63,6 +85,10 @@ export interface CostBreakdown {
   cachedInputCostPerMillion: number;
   outputCostPerMillion: number;
   cacheCreationCostPerMillion: number;
+  /** Fresh (neither read from nor written to cache) input tokens billed at `uncachedRate`. */
+  uncachedInputTokens: number;
+  /** The pricing-table key the rates came from (`claude-haiku-5.5-long-context`), if any. */
+  pricingKey?: string;
   pricingSource: PricingSource;
   /** `calibrated` when a measured factor was applied, else `estimated`. Never `billed`. */
   costSource: Exclude<CostSource, 'billed'>;
@@ -96,27 +122,36 @@ export function calculateCostBreakdown(
 ): CostBreakdown {
   const hosting = modelHosting(model);
   if (hosting === 'local') { return zeroCostBreakdown('local'); }
-  const modelPricing = findModelPricingEntry(model);
+  const shape: BillingShape = options.shape === 'copilot' && hosting !== 'provider' ? 'direct' : options.shape ?? 'direct';
+  const promptTokens = promptTokensFor(shape, inputTokens, cacheReadTokens, cacheWriteTokens);
+  const pricingKey = selectPricingKey(findModelPricingKey(model), options, promptTokens);
+  const modelPricing = pricingKey === null ? null : pricing[pricingKey];
   if (hosting === 'byok' && !modelPricing) { return zeroCostBreakdown('unpriced'); }
   const pricingSource = modelPricing ? 'official' : 'fallback';
   const inputCostPerMillion = modelPricing?.inputCostPerMillion ?? FALLBACK_INPUT_COST_PER_MILLION;
   const outputCostPerMillion = modelPricing?.outputCostPerMillion ?? FALLBACK_OUTPUT_COST_PER_MILLION;
   const cachedInputCostPerMillion = modelPricing?.cachedInputCostPerMillion ?? inputCostPerMillion;
   const cacheCreationCostPerMillion = modelPricing?.cacheCreationCostPerMillion ?? inputCostPerMillion;
+  const cacheCreation1hCostPerMillion = modelPricing?.cacheCreation1hCostPerMillion ?? 2 * inputCostPerMillion;
 
   // A model on the user's own key is billed by its vendor at list rates, not by GitHub.
-  const copilotShape = options.shape === 'copilot' && hosting === 'provider';
+  const copilotShape = shape === 'copilot';
   // Under Copilot the prefix is always written to cache, so fresh input bills at the
   // cache-creation rate. Its logs carry no separate write count, so everything not
   // served from cache is the write.
   const uncachedInput = copilotShape
     ? Math.max(0, inputTokens - cacheReadTokens)
-    : Math.max(0, inputTokens - cacheReadTokens - cacheWriteTokens);
+    : shape === 'additive'
+      ? inputTokens
+      : Math.max(0, inputTokens - cacheReadTokens - cacheWriteTokens);
   const uncachedRate = copilotShape ? cacheCreationCostPerMillion : inputCostPerMillion;
 
   const inputCost = (uncachedInput * uncachedRate) / 1_000_000;
   const cachedInputCost = (cacheReadTokens * cachedInputCostPerMillion) / 1_000_000;
-  const cacheWriteCost = copilotShape ? 0 : (cacheWriteTokens * cacheCreationCostPerMillion) / 1_000_000;
+  const cacheWrite1h = Math.min(cacheWriteTokens, Math.max(0, options.cacheWrite1hTokens ?? 0));
+  const cacheWriteCost = copilotShape
+    ? 0
+    : ((cacheWriteTokens - cacheWrite1h) * cacheCreationCostPerMillion + cacheWrite1h * cacheCreation1hCostPerMillion) / 1_000_000;
   const outputCost = (outputTokens * outputCostPerMillion) / 1_000_000;
 
   const listTotal = inputCost + cachedInputCost + outputCost + cacheWriteCost;
@@ -138,6 +173,8 @@ export function calculateCostBreakdown(
     cachedInputCostPerMillion,
     outputCostPerMillion,
     cacheCreationCostPerMillion,
+    uncachedInputTokens: uncachedInput,
+    pricingKey: pricingKey ?? undefined,
     pricingSource,
     costSource: calibration.samples > 0 ? 'calibrated' : 'estimated',
     calibrationFactor: scale,
@@ -156,6 +193,7 @@ function zeroCostBreakdown(pricingSource: 'local' | 'unpriced'): CostBreakdown {
     cachedInputCostPerMillion: 0,
     outputCostPerMillion: 0,
     cacheCreationCostPerMillion: 0,
+    uncachedInputTokens: 0,
     pricingSource,
     costSource: 'estimated',
     calibrationFactor: 1,
@@ -174,7 +212,31 @@ function zeroCostBreakdown(pricingSource: 'local' | 'unpriced'): CostBreakdown {
  * signal to work from.
  */
 export function billingShapeFor(provider: ProviderId): BillingShape {
-  return provider === 'copilot' ? 'copilot' : 'direct';
+  if (provider === 'copilot') { return 'copilot'; }
+  return provider === 'claudeCode' ? 'additive' : 'direct';
+}
+
+/**
+ * Providers whose `Interaction` is always one API request. Claude Code logs one entry
+ * per message id (deduplicated) and Codex one `last_token_usage` per request. Copilot
+ * turns can fan out into several requests, and the rest report per-turn estimates, so
+ * per-request prompt tiers are not applied to them.
+ */
+function interactionsAreSingleRequests(provider: ProviderId): boolean {
+  return provider === 'claudeCode' || provider === 'codex';
+}
+
+/** The cost options that describe one interaction of `provider` faithfully. */
+export function costOptionsFor(
+  provider: ProviderId,
+  interaction: Pick<Interaction, 'cacheWrite1hTokens' | 'fastMode' | 'singleRequest'>,
+): CostOptions {
+  return {
+    shape: billingShapeFor(provider),
+    singleRequest: interactionsAreSingleRequests(provider) || interaction.singleRequest === true,
+    cacheWrite1hTokens: interaction.cacheWrite1hTokens,
+    fastMode: interaction.fastMode,
+  };
 }
 
 /**
@@ -184,7 +246,7 @@ export function billingShapeFor(provider: ProviderId): BillingShape {
  */
 export function resolveInteractionCost(
   provider: ProviderId,
-  interaction: Pick<Interaction, 'model' | 'inputTokens' | 'outputTokens' | 'cacheReadTokens' | 'cacheWriteTokens' | 'billedCostUsd'>,
+  interaction: Pick<Interaction, 'model' | 'inputTokens' | 'outputTokens' | 'cacheReadTokens' | 'cacheWriteTokens' | 'billedCostUsd' | 'cacheWrite1hTokens' | 'fastMode' | 'singleRequest' | 'requests'>,
 ): { usd: number; source: CostSource; breakdown?: CostBreakdown } {
   if (interaction.billedCostUsd !== undefined) {
     return { usd: interaction.billedCostUsd, source: 'billed' };
@@ -194,15 +256,96 @@ export function resolveInteractionCost(
   if (modelHosting(interaction.model) === 'local') {
     return { usd: 0, source: 'billed', breakdown: zeroCostBreakdown('local') };
   }
-  const breakdown = calculateCostBreakdown(
-    interaction.model,
-    interaction.inputTokens,
-    interaction.outputTokens,
-    interaction.cacheReadTokens,
-    interaction.cacheWriteTokens,
-    { shape: billingShapeFor(provider) },
-  );
+  const options = costOptionsFor(provider, interaction);
+  const breakdown = interaction.requests?.length
+    ? sumBreakdowns(interaction.requests.map(r => perRequestBreakdown(interaction.model, r, options)))
+    : calculateCostBreakdown(
+      interaction.model,
+      interaction.inputTokens,
+      interaction.outputTokens,
+      interaction.cacheReadTokens,
+      interaction.cacheWriteTokens,
+      options,
+    );
   return { usd: breakdown.totalCost, source: breakdown.costSource, breakdown };
+}
+
+function perRequestBreakdown(model: string, request: InteractionRequest, options: CostOptions): CostBreakdown {
+  return calculateCostBreakdown(model, request.inputTokens, request.outputTokens, request.cacheReadTokens, 0, {
+    ...options,
+    singleRequest: true,
+  });
+}
+
+/**
+ * Add up the breakdowns of a turn's requests. Costs and token counts sum; the rate columns
+ * and `pricingKey` are the largest request's, which is the one a long-context tier hits.
+ */
+function sumBreakdowns(parts: CostBreakdown[]): CostBreakdown {
+  const largest = parts.reduce((a, b) => (b.inputCost + b.cachedInputCost >= a.inputCost + a.cachedInputCost ? b : a));
+  const sum = (pick: (b: CostBreakdown) => number) => parts.reduce((s, b) => s + pick(b), 0);
+  return {
+    ...largest,
+    inputCost: sum(b => b.inputCost),
+    cachedInputCost: sum(b => b.cachedInputCost),
+    outputCost: sum(b => b.outputCost),
+    cacheWriteCost: sum(b => b.cacheWriteCost),
+    totalCost: sum(b => b.totalCost),
+    uncachedInputTokens: sum(b => b.uncachedInputTokens),
+    pricingSource: parts.some(b => b.pricingSource === 'fallback') ? 'fallback' : largest.pricingSource,
+  };
+}
+
+/**
+ * The whole prompt of one request, in tokens. Under `additive` the log counts cache reads
+ * and writes beside `inputTokens`; under `direct` and `copilot` they are already part of it.
+ */
+function promptTokensFor(shape: BillingShape, inputTokens: number, cacheReadTokens: number, cacheWriteTokens: number): number {
+  return shape === 'additive' ? inputTokens + cacheReadTokens + cacheWriteTokens : inputTokens;
+}
+
+/**
+ * What an interaction would have cost with no prompt caching: the whole prompt billed as
+ * fresh input, in the provider's billing shape and at the same rate variant (tier, fast
+ * mode). The counterfactual for "cache savings".
+ *
+ * The prompt must be counted once. For `direct` and `copilot` `inputTokens` already
+ * contains the cached tokens, so adding `cacheReadTokens` again (as this once did)
+ * double-counted them and over-stated savings.
+ */
+export function calculateCostWithoutCache(
+  provider: ProviderId,
+  interaction: Pick<Interaction, 'model' | 'inputTokens' | 'outputTokens' | 'cacheReadTokens' | 'cacheWriteTokens' | 'fastMode' | 'singleRequest' | 'requests'>,
+): number {
+  const options = costOptionsFor(provider, interaction);
+  if (interaction.requests?.length) {
+    // Each request's whole prompt (cached tokens are part of it under these shapes).
+    return interaction.requests.reduce((s, r) =>
+      s + calculateCost(interaction.model, r.inputTokens, r.outputTokens, 0, 0, { ...options, singleRequest: true }), 0);
+  }
+  const prompt = promptTokensFor(options.shape ?? 'direct', interaction.inputTokens, interaction.cacheReadTokens, interaction.cacheWriteTokens);
+  return calculateCost(interaction.model, prompt, interaction.outputTokens, 0, 0, options);
+}
+
+/**
+ * Feed billed Copilot requests to the calibration: what we would predict at list rates,
+ * in the Copilot shape, against what GitHub charged. Called while a debug log is parsed
+ * and again for every session served from the parse cache or a snapshot - those never
+ * re-read the log, so after a restart their calibration was otherwise lost. Repeats are
+ * harmless: the calibration ignores a request it has already counted.
+ */
+export function observeBilledRequests(samples: readonly BilledRequestSample[] | undefined): void {
+  if (!samples) { return; }
+  for (const s of samples) {
+    // Each sample is one request, so its prompt tier applies: comparing a long-context
+    // charge with a base-rate prediction would skew the factor.
+    const predicted = calculateCost(s.model, s.inputTokens, s.outputTokens, s.cachedTokens, 0, {
+      shape: 'copilot',
+      calibrate: false,
+      singleRequest: true,
+    });
+    observeBilledRequest(s.model, predicted, s.billedUsd);
+  }
 }
 
 /** The weakest source among several - what a rolled-up figure can honestly claim. */
@@ -243,10 +386,15 @@ export function calculateAICredits(
  * with, not the hosted model's.
  */
 export function findModelPricingEntry(model: string): ModelPricingEntry | null {
+  const key = findModelPricingKey(model);
+  return key === null ? null : pricing[key];
+}
+
+function findModelPricingKey(model: string): string | null {
   if (modelHosting(model) === 'local') { return null; }
   const normalized = normalizeModelName(stripModelVendor(model));
 
-  if (pricing[normalized]) { return pricing[normalized]; }
+  if (pricing[normalized]) { return normalized; }
 
   let best: string | null = null;
   for (const key of Object.keys(pricing)) {
@@ -254,7 +402,22 @@ export function findModelPricingEntry(model: string): ModelPricingEntry | null {
       best = key;
     }
   }
-  return best === null ? null : pricing[best];
+  return best;
+}
+
+/**
+ * Move from the model's base entry to the variant the request was actually billed at:
+ * `<key>-fast` for a fast-mode request (one rate across the whole window), else
+ * `<key>-long-context` when this single request's prompt crossed the published threshold.
+ */
+function selectPricingKey(key: string | null, options: CostOptions, promptTokens: number): string | null {
+  if (key === null) { return null; }
+  if (options.fastMode && pricing[`${key}-fast`]) { return `${key}-fast`; }
+  const threshold = pricing[key].longContextThresholdTokens;
+  if (options.singleRequest && threshold !== undefined && promptTokens > threshold && pricing[`${key}-long-context`]) {
+    return `${key}-long-context`;
+  }
+  return key;
 }
 
 /**

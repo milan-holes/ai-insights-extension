@@ -127,6 +127,9 @@ describe('provider session parsers', () => {
     assert.equal(session.estimatedCostUsd, session.billedCostUsd);
     assert.equal(session.billedInteractionCount, 1);
     assert.equal(session.interactions[0].billedCostUsd, session.billedCostUsd);
+    // Raw billed samples travel with the session, so a parse-cache hit can rebuild the calibration.
+    assert.equal(session.billedRequests?.length, 1);
+    assert.ok(Math.abs(session.billedRequests![0].billedUsd - 0.08096775) < 1e-9);
 
     // Prefix attribution: one of two tools was called, so about half the catalog is dead weight.
     const prefix = session.promptPrefix!;
@@ -166,6 +169,35 @@ describe('provider session parsers', () => {
     // No sidecars were written, so no prefix is claimed.
     assert.equal(session.promptPrefix, undefined);
     assert.ok((session.estimatedCostUsd ?? 0) > 0);
+    // One request behind the turn: it can be tiered as a single request.
+    assert.equal(session.interactions[0].singleRequest, true);
+    assert.equal(session.interactions[0].requests, undefined);
+  });
+
+  it('keeps per-request tokens for an unbilled multi-request Copilot turn and tiers each request', async () => {
+    const root = tempRoot('copilot-multi');
+    const extRoot = path.join(root, 'workspaceStorage', 'hash-3', 'GitHub.copilot-chat');
+    const sessionFile = path.join(extRoot, 'transcripts', 'session-m.jsonl');
+    writeJsonl(sessionFile, [
+      { type: 'user.message', timestamp: '2026-12-08T08:00:01.000Z', data: { content: 'Refactor' } },
+      { type: 'assistant.message', timestamp: '2026-12-08T08:00:02.000Z', data: { content: 'Done' } },
+    ]);
+    // Two requests of one agent turn: the second crosses GPT-6.2 Sol's 272K threshold.
+    writeJsonl(path.join(extRoot, 'debug-logs', 'session-m', 'main.jsonl'), [
+      { type: 'llm_request', ts: Date.parse('2026-12-08T08:00:03.000Z'), attrs: { model: 'gpt-6.2-sol', inputTokens: 200_000, cachedTokens: 0, outputTokens: 0 } },
+      { type: 'llm_request', ts: Date.parse('2026-12-08T08:00:04.000Z'), attrs: { model: 'gpt-6.2-sol', inputTokens: 300_000, cachedTokens: 0, outputTokens: 0 } },
+    ]);
+
+    const session = await new CopilotProvider(1, false, 'inclusive', [path.join(root, 'workspaceStorage')])
+      .parseSessionFile(sessionFile);
+
+    assert.ok(session);
+    const turn = session.interactions[0];
+    assert.equal(turn.inputTokens, 500_000);
+    assert.equal(turn.singleRequest, undefined);
+    assert.deepEqual(turn.requests?.map(r => r.inputTokens), [200_000, 300_000]);
+    // 200K at $2 + 300K at the long-context $4, not 500K at either rate.
+    assert.ok(Math.abs((session.estimatedCostUsd ?? 0) - (200_000 * 2 + 300_000 * 4) / 1e6) < 1e-9, String(session.estimatedCostUsd));
   });
 
   it('parses Claude Code JSONL sessions including title, MCP servers, tool details, and compaction events', async () => {

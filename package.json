@@ -2,7 +2,7 @@
   "name": "ai-insights",
   "displayName": "AI Insights - Token Tracker",
   "description": "Track token usage, costs, and AI metrics across GitHub Copilot, Antigravity, Claude Code, and Codex.",
-  "version": "0.1.17",
+  "version": "0.1.18",
   "publisher": "thewalking-dev",
   "license": "MIT",
   "icon": "assets/logo.png",
@@ -181,6 +181,21 @@
         "command": "aiInsights.showQuotaStatus",
         "title": "Show Quota Windows",
         "category": "AI Insights"
+      },
+      {
+        "command": "aiInsights.selectTheme",
+        "title": "Select Theme",
+        "category": "AI Insights"
+      },
+      {
+        "command": "aiInsights.createCustomTheme",
+        "title": "Create Custom Theme",
+        "category": "AI Insights"
+      },
+      {
+        "command": "aiInsights.exportDesignTokens",
+        "title": "Export Design Tokens",
+        "category": "AI Insights"
       }
     ],
     "menus": {
@@ -204,6 +219,190 @@
           "type": "boolean",
           "default": true,
           "description": "Show token counts in compact format using K/M suffixes (e.g. 1.5K, 1.2M)."
+        },
+        "aiInsights.theme.mode": {
+          "type": "string",
+          "enum": [
+            "auto",
+            "dark",
+            "light"
+          ],
+          "default": "auto",
+          "enumDescriptions": [
+            "Follow the VS Code color theme (light, dark and high-contrast variants). In the desktop app, follow the OS setting.",
+            "Always use the dark theme (aiInsights.theme.darkTheme).",
+            "Always use the light theme (aiInsights.theme.lightTheme)."
+          ],
+          "markdownDescription": "Color theme for AI Insights panels. Use **AI Insights: Select Theme** to switch quickly."
+        },
+        "aiInsights.theme.darkTheme": {
+          "type": "string",
+          "default": "dark",
+          "markdownDescription": "Theme used in dark mode: `dark` (built-in) or the name of an entry in `#aiInsights.theme.customThemes#`."
+        },
+        "aiInsights.theme.lightTheme": {
+          "type": "string",
+          "default": "light",
+          "markdownDescription": "Theme used in light mode: `light` (built-in) or the name of an entry in `#aiInsights.theme.customThemes#`."
+        },
+        "aiInsights.theme.customThemes": {
+          "type": "object",
+          "default": {},
+          "markdownDescription": "Custom themes, keyed by name. Each one `extends` a built-in (`dark`/`light`) or another custom theme and overrides any design token in `colors`. Run **AI Insights: Create Custom Theme** to scaffold one with every token filled in.",
+          "additionalProperties": {
+            "type": "object",
+            "properties": {
+              "extends": {
+                "type": "string",
+                "default": "dark",
+                "description": "Base theme: dark, light, or another custom theme name. Its kind (dark/light) decides which mode the theme belongs to."
+              },
+              "label": {
+                "type": "string",
+                "description": "Display name in the theme picker."
+              },
+              "colors": {
+                "type": "object",
+                "description": "Design token overrides (hex, rgb(), rgba(), hsl() or a CSS color name).",
+                "properties": {
+                  "bg-base": {
+                    "type": "string",
+                    "format": "color"
+                  },
+                  "bg-surface": {
+                    "type": "string",
+                    "format": "color"
+                  },
+                  "bg-surface-high": {
+                    "type": "string",
+                    "format": "color"
+                  },
+                  "border": {
+                    "type": "string",
+                    "format": "color"
+                  },
+                  "fg": {
+                    "type": "string",
+                    "format": "color"
+                  },
+                  "shadow": {
+                    "type": "string",
+                    "format": "color"
+                  },
+                  "text-primary": {
+                    "type": "string",
+                    "format": "color"
+                  },
+                  "text-secondary": {
+                    "type": "string",
+                    "format": "color"
+                  },
+                  "text-label": {
+                    "type": "string",
+                    "format": "color"
+                  },
+                  "text-muted": {
+                    "type": "string",
+                    "format": "color"
+                  },
+                  "on-primary": {
+                    "type": "string",
+                    "format": "color"
+                  },
+                  "primary": {
+                    "type": "string",
+                    "format": "color"
+                  },
+                  "primary-hover": {
+                    "type": "string",
+                    "format": "color"
+                  },
+                  "primary-glow": {
+                    "type": "string",
+                    "format": "color"
+                  },
+                  "primary-soft": {
+                    "type": "string",
+                    "format": "color"
+                  },
+                  "info": {
+                    "type": "string",
+                    "format": "color"
+                  },
+                  "stage-1": {
+                    "type": "string",
+                    "format": "color"
+                  },
+                  "stage-2": {
+                    "type": "string",
+                    "format": "color"
+                  },
+                  "stage-3": {
+                    "type": "string",
+                    "format": "color"
+                  },
+                  "stage-4": {
+                    "type": "string",
+                    "format": "color"
+                  },
+                  "red": {
+                    "type": "string",
+                    "format": "color"
+                  },
+                  "red-soft": {
+                    "type": "string",
+                    "format": "color"
+                  },
+                  "rose": {
+                    "type": "string",
+                    "format": "color"
+                  },
+                  "rose-soft": {
+                    "type": "string",
+                    "format": "color"
+                  },
+                  "orange": {
+                    "type": "string",
+                    "format": "color"
+                  },
+                  "amber": {
+                    "type": "string",
+                    "format": "color"
+                  },
+                  "yellow": {
+                    "type": "string",
+                    "format": "color"
+                  },
+                  "mint": {
+                    "type": "string",
+                    "format": "color"
+                  },
+                  "emerald": {
+                    "type": "string",
+                    "format": "color"
+                  },
+                  "green-alt": {
+                    "type": "string",
+                    "format": "color"
+                  },
+                  "pink": {
+                    "type": "string",
+                    "format": "color"
+                  },
+                  "violet": {
+                    "type": "string",
+                    "format": "color"
+                  },
+                  "claude": {
+                    "type": "string",
+                    "format": "color"
+                  }
+                },
+                "additionalProperties": false
+              }
+            },
+            "additionalProperties": false
+          }
         },
         "aiInsights.providers.copilot.enabled": {
           "type": "boolean",

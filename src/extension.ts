@@ -30,6 +30,7 @@ import { buildHygieneReports } from './core/repositoryHygiene';
 import { AcceptanceTracker } from './core/acceptanceTracker';
 import { DiffTracker } from './core/diffTracker';
 import { Session, AggregatedMetrics, AggregationConfig, AlertThresholds } from './types';
+import { observeBilledRequests } from './core/costEstimation';
 import { ConnectedGitHubUser, connectGitHubAndDetectPlan, getGitHubAccessToken } from './core/githubAuth';
 import {
   fetchCopilotQuota,
@@ -51,6 +52,7 @@ import { TokenCalculatorProvider } from './webview/tokenCalculator';
 import { BenchmarkViewProvider } from './webview/benchmarkView';
 import { AbTestViewProvider } from './webview/abTestView';
 import { ClaudeAccountViewProvider } from './webview/claudeAccountView';
+import { applyThemeSettings, notifyOpenPanelsOfThemeChange, registerThemeCommands } from './webview/themeCommands';
 import { detectLiveSessions } from './core/liveSessionMonitor';
 import { SessionSnapshotStore } from './core/sessionSnapshotStore';
 import { LiveContextTracker, LiveContextInfo } from './core/liveContextTracker';
@@ -127,6 +129,8 @@ export function activate(context: vscode.ExtensionContext) {
   console.log('[AI Insights] Activating extension...');
 
   extensionContext = context;
+  applyThemeSettings();
+  registerThemeCommands(context);
   connectedGitHubUser = context.globalState.get<ConnectedGitHubUser>(GITHUB_USER_STATE_KEY);
   copilotQuotaHistoryStore = new QuotaHistoryStore(context.globalState);
   quotaWindowHistory = new QuotaWindowHistoryStore(context.globalState);
@@ -256,6 +260,7 @@ vscode.commands.registerCommand('aiInsights.logRateLimitHit', (provider: string,
   context.subscriptions.push(
     vscode.workspace.onDidChangeConfiguration(e => {
       if (e.affectsConfiguration('aiInsights')) {
+        if (e.affectsConfiguration('aiInsights.theme')) { applyThemeSettings(); notifyOpenPanelsOfThemeChange(); }
         if (refreshTimer) { clearInterval(refreshTimer); }
         const newConfig = vscode.workspace.getConfiguration('aiInsights');
         const newInterval = newConfig.get<number>('refreshIntervalMinutes', 5);
@@ -548,6 +553,8 @@ async function runRefresh(providers: BaseProvider[]) {
         if (!cacheManager.needsUpdate(file, stats.mtimeMs)) {
           const cached = cacheManager.get(file);
           if (cached) {
+            // Cache hits skip the debug log, so replay its billed requests here.
+            observeBilledRequests(cached.billedRequests);
             if (cached.provider === 'copilot') { liveCopilotIds.add(cached.id); }
             if (isSessionRecent(cached, cutoff)) { sessions.push(cached); }
           }
@@ -578,6 +585,7 @@ async function runRefresh(providers: BaseProvider[]) {
     // Merge persisted Copilot snapshots for sessions whose source files were deleted.
     for (const snap of snapshotStore.loadAll()) {
       if (!liveCopilotIds.has(snap.id) && isSessionRecent(snap, cutoff)) {
+        observeBilledRequests(snap.billedRequests);
         sessions.push(snap);
       }
     }

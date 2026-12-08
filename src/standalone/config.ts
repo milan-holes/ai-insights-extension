@@ -3,6 +3,7 @@ import * as os from 'os';
 import * as path from 'path';
 import { AggregationConfig, AlertThresholds, ProviderId } from '../types';
 import { CopilotCacheConvention } from '../providers/copilot';
+import { CustomThemeSpec, DEFAULT_THEME_SETTINGS, ThemeSettings } from '../webview/designSystem';
 
 export interface StandaloneProviderConfig {
   enabled: boolean;
@@ -25,6 +26,7 @@ export interface StandaloneConfig {
   copilotPlanBudget: number;
   teamSize: number;
   alertThresholds: AlertThresholds;
+  theme: ThemeSettings;
   providers: {
     copilot: StandaloneCopilotConfig;
     antigravity: StandaloneProviderConfig;
@@ -54,6 +56,7 @@ export const DEFAULT_STANDALONE_CONFIG: StandaloneConfig = {
     runawaySessionTokens: 100_000,
     runawaySessionCostUsd: 1,
   },
+  theme: DEFAULT_THEME_SETTINGS,
   providers: {
     copilot: {
       enabled: true,
@@ -135,6 +138,7 @@ function normalizeConfig(value: unknown): StandaloneConfig {
         defaults.alertThresholds.runawaySessionCostUsd,
       ),
     },
+    theme: normalizeTheme(input.theme, defaults.theme),
     providers: {
       copilot: normalizeCopilotProvider(providers.copilot, defaults.providers.copilot),
       antigravity: normalizeProvider(providers.antigravity, defaults.providers.antigravity),
@@ -159,6 +163,17 @@ function normalizeCopilotProvider(value: unknown, defaults: StandaloneCopilotCon
     cacheEstimationEnabled: booleanValue(input.cacheEstimationEnabled, defaults.cacheEstimationEnabled),
     cacheEstimationConvention: convention,
     maxSessionSnapshots: positiveNumber(input.maxSessionSnapshots, defaults.maxSessionSnapshots),
+  };
+}
+
+function normalizeTheme(value: unknown, defaults: ThemeSettings): ThemeSettings {
+  const input = isRecord(value) ? value : {};
+  const mode = input.mode === 'dark' || input.mode === 'light' || input.mode === 'auto' ? input.mode : defaults.mode;
+  return {
+    mode,
+    darkTheme: typeof input.darkTheme === 'string' && input.darkTheme ? input.darkTheme : defaults.darkTheme,
+    lightTheme: typeof input.lightTheme === 'string' && input.lightTheme ? input.lightTheme : defaults.lightTheme,
+    customThemes: isRecord(input.customThemes) ? input.customThemes as Record<string, CustomThemeSpec> : {},
   };
 }
 

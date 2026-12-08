@@ -1,5 +1,5 @@
 import { Session, ProviderId } from '../types';
-import { calculateCost } from './costEstimation';
+import { resolveInteractionCost } from './costEstimation';
 
 /**
  * Minimum gap between consecutive interactions (ms) that signals a new user prompt.
@@ -76,7 +76,7 @@ export class PromptHistoryStore {
         // Compute cost per model using its own pricing
         let totalCost = 0;
         for (const ix of group) {
-          totalCost += calculateCost(ix.model, ix.inputTokens, ix.outputTokens, ix.cacheReadTokens, ix.cacheWriteTokens);
+          totalCost += resolveInteractionCost(session.provider, ix).usd;
         }
 
         // Use the first interaction's preview — it's closest to the user's message

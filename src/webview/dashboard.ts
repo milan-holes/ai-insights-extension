@@ -11,7 +11,7 @@ import { computeCacheMetrics } from '../core/budgetManager';
 import { toLocalDateKey } from '../core/dateUtils';
 import { providerIcon } from './providerIcons';
 import { navCss, navTopbarHtml, navPagebarHtml, navFilterbarHtml, navJs, NAV_COMMANDS, escapeHtml, escJs, webviewAssets, WebviewAssets, costSourceBadge, costSourceLabel } from './navShared';
-import { designTokensCss } from './designSystem';
+import { designTokensCss, chartThemeScript, tokenForColor } from './designSystem';
 
 interface RoiConfig { hourlyRate: number; tokensPerHourSaved: number; }
 
@@ -44,7 +44,7 @@ function parseMcpServer(toolName: string): string | null {
 
 function fileStatusIcon(s: FileStatus): string {
   if (!s.exists) { return `<span style="color:var(--stage-1);">✕</span>`; }
-  if (!s.fresh) { return `<span style="color:#f9e2af;">⚠</span>`; }
+  if (!s.fresh) { return `<span style="color:var(--warning);">⚠</span>`; }
   return `<span style="color:var(--stage-4);">✓</span>`;
 }
 
@@ -54,10 +54,10 @@ function tip(text: string): string {
 
 function helpStep(n: number, title: string, body: string): string {
   return `<div style="display:flex;gap:14px;margin-bottom:16px;">
-    <div style="flex-shrink:0;width:22px;height:22px;border-radius:50%;background:rgba(0,122,255,0.2);border:1px solid rgba(0,122,255,0.4);color:#6db3ff;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;">${n}</div>
+    <div style="flex-shrink:0;width:22px;height:22px;border-radius:50%;background:rgba(var(--primary-rgb),0.2);border:1px solid rgba(var(--primary-rgb),0.4);color:var(--primary-soft);font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;">${n}</div>
     <div style="flex:1;padding-top:2px;">
-      <div style="font-size:12px;font-weight:600;color:#e5e2e1;margin-bottom:4px;">${title}</div>
-      <div style="font-size:12px;color:#8a8fa8;line-height:1.65;">${body}</div>
+      <div style="font-size:12px;font-weight:600;color:var(--text-primary);margin-bottom:4px;">${title}</div>
+      <div style="font-size:12px;color:var(--text-muted);line-height:1.65;">${body}</div>
     </div>
   </div>`;
 }
@@ -122,24 +122,24 @@ function buildMcpSectionHtml(toolCalls: Record<string, number>, fmtN: (n: number
 function buildAnomalySectionHtml(anomaly: AggregatedMetrics['anomaly']): string {
   let badges = '';
   if (anomaly.isSpike) {
-    badges += `<div style="background:rgba(249,226,175,0.1);border:1px solid rgba(249,226,175,0.3);border-radius:4px;padding:8px 12px;margin-bottom:8px;font-size:0.85em;color:#f9e2af;">⚡ Today's spend is ${anomaly.todayZScore.toFixed(1)}σ above your 30-day average</div>`;
+    badges += `<div style="background:rgba(var(--warning-rgb),0.1);border:1px solid rgba(var(--warning-rgb),0.3);border-radius:4px;padding:8px 12px;margin-bottom:8px;font-size:0.85em;color:var(--warning);">⚡ Today's spend is ${anomaly.todayZScore.toFixed(1)}σ above your 30-day average</div>`;
   }
   if (anomaly.runawaySessionsCount > 0) {
-    badges += `<div style="background:rgba(255,77,77,0.08);border:1px solid rgba(255,77,77,0.25);border-radius:4px;padding:8px 12px;margin-bottom:8px;font-size:0.85em;color:#ff8a8a;">🔥 ${anomaly.runawaySessionsCount} runaway session(s) this month</div>`;
+    badges += `<div style="background:rgba(var(--red-soft-rgb),0.08);border:1px solid rgba(var(--red-soft-rgb),0.25);border-radius:4px;padding:8px 12px;margin-bottom:8px;font-size:0.85em;color:var(--rose-soft);">🔥 ${anomaly.runawaySessionsCount} runaway session(s) this month</div>`;
   }
   if (anomaly.burnAcceleration > 1.2) {
-    badges += `<div style="background:rgba(249,226,175,0.08);border:1px solid rgba(249,226,175,0.25);border-radius:4px;padding:8px 12px;margin-bottom:8px;font-size:0.85em;color:#f9e2af;">🔺 Spend acceleration: last 7 days = ${anomaly.burnAcceleration.toFixed(1)}× the prior 7 days</div>`;
+    badges += `<div style="background:rgba(var(--warning-rgb),0.08);border:1px solid rgba(var(--warning-rgb),0.25);border-radius:4px;padding:8px 12px;margin-bottom:8px;font-size:0.85em;color:var(--warning);">🔺 Spend acceleration: last 7 days = ${anomaly.burnAcceleration.toFixed(1)}× the prior 7 days</div>`;
   }
   if (anomaly.consecutiveHighDays >= 3) {
-    badges += `<div style="background:rgba(0,122,255,0.07);border:1px solid rgba(0,122,255,0.2);border-radius:4px;padding:8px 12px;margin-bottom:8px;font-size:0.85em;color:#6db3ff;">📈 ${anomaly.consecutiveHighDays} consecutive high-spend days</div>`;
+    badges += `<div style="background:rgba(var(--primary-rgb),0.07);border:1px solid rgba(var(--primary-rgb),0.2);border-radius:4px;padding:8px 12px;margin-bottom:8px;font-size:0.85em;color:var(--primary-soft);">📈 ${anomaly.consecutiveHighDays} consecutive high-spend days</div>`;
   }
   if (!badges) { badges = '<div style="color:var(--stage-4);font-size:0.9em;">✅ No anomalies detected this month.</div>'; }
   return `${badges}
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:14px;margin-top:16px;">
-      <div class="mini-card"><div class="mini-label">Today's Z-Score ${tip('Statistical measure of how unusual today\'s spend is vs. 30-day average.')}</div><div class="mini-val data-text" style="color:${Math.abs(anomaly.todayZScore) > 2 ? '#FF4D4D' : 'var(--text-primary)'}">${anomaly.todayZScore.toFixed(2)}σ</div></div>
-      <div class="mini-card"><div class="mini-label">Runaway Sessions</div><div class="mini-val data-text" style="color:${anomaly.runawaySessionsCount > 0 ? '#FF4D4D' : 'var(--stage-4)'}">${anomaly.runawaySessionsCount}</div></div>
-      <div class="mini-card"><div class="mini-label">Burn Acceleration</div><div class="mini-val data-text" style="color:${anomaly.burnAcceleration > 1.2 ? '#f9e2af' : 'var(--text-primary)'}">${anomaly.burnAcceleration.toFixed(2)}×</div></div>
-      <div class="mini-card"><div class="mini-label">Consecutive High Days</div><div class="mini-val data-text" style="color:${anomaly.consecutiveHighDays >= 3 ? '#f9e2af' : 'var(--text-primary)'}">${anomaly.consecutiveHighDays}</div></div>
+      <div class="mini-card"><div class="mini-label">Today's Z-Score ${tip('Statistical measure of how unusual today\'s spend is vs. 30-day average.')}</div><div class="mini-val data-text" style="color:${Math.abs(anomaly.todayZScore) > 2 ? 'var(--red-soft)' : 'var(--text-primary)'}">${anomaly.todayZScore.toFixed(2)}σ</div></div>
+      <div class="mini-card"><div class="mini-label">Runaway Sessions</div><div class="mini-val data-text" style="color:${anomaly.runawaySessionsCount > 0 ? 'var(--red-soft)' : 'var(--stage-4)'}">${anomaly.runawaySessionsCount}</div></div>
+      <div class="mini-card"><div class="mini-label">Burn Acceleration</div><div class="mini-val data-text" style="color:${anomaly.burnAcceleration > 1.2 ? 'var(--warning)' : 'var(--text-primary)'}">${anomaly.burnAcceleration.toFixed(2)}×</div></div>
+      <div class="mini-card"><div class="mini-label">Consecutive High Days</div><div class="mini-val data-text" style="color:${anomaly.consecutiveHighDays >= 3 ? 'var(--warning)' : 'var(--text-primary)'}">${anomaly.consecutiveHighDays}</div></div>
     </div>`;
 }
 
@@ -164,8 +164,8 @@ function buildWorkspaceHealthHtml(reports: RepositoryHygieneReport[]): string {
     !r.files.mcpConfig.exists && !r.files.skillFiles.exists && !r.files.customAgents.exists
   ).length;
   const banner = missingAll > 0
-    ? `<div style="background:rgba(249,226,175,0.08);border:1px solid rgba(249,226,175,0.25);border-radius:6px;padding:10px 14px;margin-bottom:16px;font-size:0.85em;color:#f9e2af;">⚠️ ${missingAll} workspace(s) have no AI configuration files.</div>`
-    : `<div style="background:rgba(57,255,20,0.06);border:1px solid rgba(57,255,20,0.2);border-radius:6px;padding:10px 14px;margin-bottom:16px;font-size:0.85em;color:var(--stage-4);">✅ All active workspaces have AI configuration files.</div>`;
+    ? `<div style="background:rgba(var(--warning-rgb),0.08);border:1px solid rgba(var(--warning-rgb),0.25);border-radius:6px;padding:10px 14px;margin-bottom:16px;font-size:0.85em;color:var(--warning);">⚠️ ${missingAll} workspace(s) have no AI configuration files.</div>`
+    : `<div style="background:rgba(var(--success-rgb),0.06);border:1px solid rgba(var(--success-rgb),0.2);border-radius:6px;padding:10px 14px;margin-bottom:16px;font-size:0.85em;color:var(--stage-4);">✅ All active workspaces have AI configuration files.</div>`;
   const rows = filtered.map(r => `<tr>
     <td><div style="font-weight:600;">${r.name}</div><span style="font-size:0.8em;color:var(--text-secondary);font-family:var(--font-data);">${r.repoPath}</span></td>
     <td class="data-text" style="text-align:right;">${r.sessions}</td>
@@ -174,7 +174,7 @@ function buildWorkspaceHealthHtml(reports: RepositoryHygieneReport[]): string {
     <td style="text-align:center;">${fileStatusIcon(r.files.mcpConfig)}</td>
     <td style="text-align:center;">${fileStatusIcon(r.files.skillFiles)}</td>
     <td style="text-align:center;">${fileStatusIcon(r.files.customAgents)}</td>
-    <td class="data-text" style="text-align:right;font-weight:600;color:${r.score === null ? 'var(--text-secondary)' : r.score >= 80 ? 'var(--stage-4)' : r.score >= 40 ? '#f9e2af' : 'var(--stage-1)'};">${r.score !== null ? r.score + '/100' : '-'}</td>
+    <td class="data-text" style="text-align:right;font-weight:600;color:${r.score === null ? 'var(--text-secondary)' : r.score >= 80 ? 'var(--stage-4)' : r.score >= 40 ? 'var(--warning)' : 'var(--stage-1)'};">${r.score !== null ? r.score + '/100' : '-'}</td>
   </tr>`).join('');
   return `${banner}
   <table>
@@ -191,7 +191,7 @@ function buildWorkspaceHealthHtml(reports: RepositoryHygieneReport[]): string {
   </table>
   <p style="font-size:0.75em;color:var(--text-secondary);margin-top:8px;">
     <span style="color:var(--stage-4);">✓</span> Fresh &nbsp;·&nbsp;
-    <span style="color:#f9e2af;">⚠</span> Stale &nbsp;·&nbsp;
+    <span style="color:var(--warning);">⚠</span> Stale &nbsp;·&nbsp;
     <span style="color:var(--stage-1);">✕</span> Missing
   </p>`;
 }
@@ -228,7 +228,7 @@ function buildActivityHeatmapHtml(daily: DailyUsage[]): string {
     : 0;
   const q1 = quantile(0.25), q2 = quantile(0.5);
   const maxNonZero = sortedNonZero.length ? sortedNonZero[sortedNonZero.length - 1] : 0;
-  const levelColors = ['var(--bg-surface-high)', 'rgba(57,255,20,0.25)', 'rgba(57,255,20,0.48)', 'rgba(57,255,20,0.72)', 'var(--stage-4)'];
+  const levelColors = ['var(--bg-surface-high)', 'rgba(var(--success-rgb),0.25)', 'rgba(var(--success-rgb),0.48)', 'rgba(var(--success-rgb),0.72)', 'var(--stage-4)'];
   const levelOf = (tokens: number): number => {
     if (tokens <= 0) { return 0; }
     if (tokens >= maxNonZero) { return 4; } // guarantees the busiest day(s) always hit the brightest shade, even with few active days
@@ -262,7 +262,7 @@ function buildActivityHeatmapHtml(daily: DailyUsage[]): string {
       if (!day) { dayRowsHtml += '<div></div>'; continue; }
       if (!day.analyzed) {
         const title = `${day.date}: outside the analyzed window (last ${lookbackDays} days) — widen it below to include this date`;
-        dayRowsHtml += `<div title="${title}" style="aspect-ratio:1;border-radius:2px;background:rgba(255,255,255,0.03);"></div>`;
+        dayRowsHtml += `<div title="${title}" style="aspect-ratio:1;border-radius:2px;background:rgba(var(--fg-rgb),0.03);"></div>`;
         continue;
       }
       const title = `${day.date}: ${day.tokens.toLocaleString()} tokens`;
@@ -402,12 +402,12 @@ export class DashboardProvider {
     const html = `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8">
     <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline';">
     <style>
-      body{background:#0f1218;color:#e5e2e1;font-family:system-ui,sans-serif;margin:0;}
-      .loading-bar{position:fixed;top:0;left:0;right:0;z-index:100;height:3px;background:rgba(0,122,255,0.15);overflow:hidden;}
-      .loading-bar-fill{height:100%;width:40%;background:#007AFF;border-radius:0 2px 2px 0;animation:loadslide 1.4s ease-in-out infinite;}
+      body{background:var(--bg-base);color:var(--text-primary);font-family:system-ui,sans-serif;margin:0;}
+      .loading-bar{position:fixed;top:0;left:0;right:0;z-index:100;height:3px;background:rgba(var(--primary-rgb),0.15);overflow:hidden;}
+      .loading-bar-fill{height:100%;width:40%;background:var(--primary);border-radius:0 2px 2px 0;animation:loadslide 1.4s ease-in-out infinite;}
       @keyframes loadslide{0%{transform:translateX(-100%)}60%{transform:translateX(280%)}100%{transform:translateX(280%)}}
-      .loading-banner{background:rgba(0,122,255,0.08);border-bottom:1px solid rgba(0,122,255,0.2);padding:8px 32px;font-size:0.82em;color:#6db3ff;display:flex;align-items:center;gap:8px;}
-      .loading-spinner{width:12px;height:12px;border:2px solid rgba(0,122,255,0.3);border-top-color:#007AFF;border-radius:50%;animation:spin 0.7s linear infinite;flex-shrink:0;}
+      .loading-banner{background:rgba(var(--primary-rgb),0.08);border-bottom:1px solid rgba(var(--primary-rgb),0.2);padding:8px 32px;font-size:0.82em;color:var(--primary-soft);display:flex;align-items:center;gap:8px;}
+      .loading-spinner{width:12px;height:12px;border:2px solid rgba(var(--primary-rgb),0.3);border-top-color:var(--primary);border-radius:50%;animation:spin 0.7s linear infinite;flex-shrink:0;}
       @keyframes spin{to{transform:rotate(360deg)}}
     </style></head><body>
     <div class="loading-bar"><div class="loading-bar-fill"></div></div>
@@ -439,10 +439,10 @@ export class DashboardProvider {
     const fmtCost2 = (n: number) => '$' + n.toFixed(2);
     const fmtCredits = (usd: number) => (usd / 0.01).toFixed(2);
     const fmtDiff = (current: number, previous: number): string => {
-      if (previous === 0) { return current > 0 ? '<span style="color:#39FF14;font-size:0.75em;font-weight:600">new ↑</span>' : ''; }
+      if (previous === 0) { return current > 0 ? '<span style="color:var(--success);font-size:0.75em;font-weight:600">new ↑</span>' : ''; }
       const pct = ((current - previous) / previous) * 100;
       const up = pct >= 0;
-      const color = up ? '#39FF14' : '#FF6B6B';
+      const color = up ? 'var(--success)' : 'var(--rose)';
       return `<span style="color:${color};font-size:0.75em;font-weight:600">${up ? '↑' : '↓'} ${Math.abs(pct).toFixed(0)}%</span>`;
     };
     const copilotMonth = m.currentMonthByProvider.copilot;
@@ -451,7 +451,7 @@ export class DashboardProvider {
     // ── Copilot budget widget ─────────────────────────────────────────────
     const b = m.budget;
     const budgetPct = Math.min(200, b.budgetUtilizationPct);
-    const budgetBarColor = budgetPct >= 95 ? '#FF4D4D' : budgetPct >= 80 ? '#f9e2af' : '#39FF14';
+    const budgetBarColor = budgetPct >= 95 ? 'var(--red-soft)' : budgetPct >= 80 ? 'var(--warning)' : 'var(--success)';
     const projOverage = b.projectedMonthEnd > b.planBudget;
     const overageAmt = b.projectedMonthEnd - b.planBudget;
     const exhaustedText = b.daysUntilExhausted !== null ? `${Math.round(b.daysUntilExhausted)} days` : '∞ days';
@@ -469,10 +469,10 @@ export class DashboardProvider {
         <div class="mini-card"><div class="mini-label">Hourly Burn Rate</div><div class="mini-val data-text">${fmtCost(b.hourlyBurnRate)}/hr</div></div>
         <div class="mini-card"><div class="mini-label">Daily Burn Rate</div><div class="mini-val data-text">${fmtCost(b.dailyBurnRate)}/day</div></div>
         <div class="mini-card"><div class="mini-label">Days Until Exhausted</div><div class="mini-val data-text">${exhaustedText}</div></div>
-        <div class="mini-card"><div class="mini-label">Projected Month-End</div><div class="mini-val data-text" style="color:${projOverage ? '#FF4D4D' : '#39FF14'}">${fmtCost(b.projectedMonthEnd)}</div></div>
+        <div class="mini-card"><div class="mini-label">Projected Month-End</div><div class="mini-val data-text" style="color:${projOverage ? 'var(--red-soft)' : 'var(--success)'}">${fmtCost(b.projectedMonthEnd)}</div></div>
         <div class="mini-card"><div class="mini-label">Overage Risk</div><div class="mini-val data-text" style="color:${budgetBarColor}">${Math.min(200, Math.round(b.overageRiskScore))}%</div></div>
       </div>
-      ${projOverage ? `<div style="background:rgba(255,77,77,0.08);border:1px solid rgba(255,77,77,0.25);border-radius:6px;padding:10px 14px;font-size:0.85em;color:#ff8a8a;margin-bottom:16px;">🚨 On current trajectory, you'll overspend by ${fmtCost(overageAmt)} this month.</div>` : ''}
+      ${projOverage ? `<div style="background:rgba(var(--red-soft-rgb),0.08);border:1px solid rgba(var(--red-soft-rgb),0.25);border-radius:6px;padding:10px 14px;font-size:0.85em;color:var(--rose-soft);margin-bottom:16px;">🚨 On current trajectory, you'll overspend by ${fmtCost(overageAmt)} this month.</div>` : ''}
       <div style="font-size:0.8em;color:var(--text-secondary);margin-bottom:8px;font-weight:600;text-transform:uppercase;letter-spacing:0.05em">Projected vs. Plan</div>
       <div style="background:var(--bg-surface-high);border-radius:4px;padding:12px;">
         <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">
@@ -482,7 +482,7 @@ export class DashboardProvider {
         </div>
         <div style="display:flex;align-items:center;gap:8px;">
           <span style="font-size:0.85em;color:var(--text-secondary);min-width:80px;">Projected</span>
-          <div style="flex:1;background:var(--bg-base);border-radius:4px;height:6px;overflow:hidden;"><div style="background:${projOverage ? '#FF4D4D' : '#007AFF'};width:${Math.min(100, b.overageRiskScore)}%;height:100%;"></div></div>
+          <div style="flex:1;background:var(--bg-base);border-radius:4px;height:6px;overflow:hidden;"><div style="background:${projOverage ? 'var(--red-soft)' : 'var(--primary)'};width:${Math.min(100, b.overageRiskScore)}%;height:100%;"></div></div>
           <span class="data-text" style="font-size:0.85em;min-width:40px;text-align:right;">${Math.min(200, Math.round(b.overageRiskScore))}%</span>
         </div>
       </div>
@@ -490,14 +490,14 @@ export class DashboardProvider {
 
     // ── Copilot cache efficiency widget (Copilot-only, not the all-provider m.cache) ──
     const ch = computeCacheMetrics(m.currentMonthByProvider.copilot);
-    const cacheHitColor = ch.cacheHitRate >= 0.3 ? '#39FF14' : ch.cacheHitRate >= 0.1 ? '#f9e2af' : 'var(--text-secondary)';
+    const cacheHitColor = ch.cacheHitRate >= 0.3 ? 'var(--success)' : ch.cacheHitRate >= 0.1 ? 'var(--warning)' : 'var(--text-secondary)';
     const copilotCacheHasData = ch.totalCacheReadTokens > 0 || ch.totalCacheWriteTokens > 0;
     const copilotCacheIsEstimated = m.currentMonthByProvider.copilot.cacheTokensEstimated;
     const copilotChatExtensionInstalled = !!vscode.extensions.getExtension('github.copilot-chat');
     const copilotDebugLoggingEnabled = vscode.workspace.getConfiguration('github.copilot.chat').get<boolean>('agentDebugLog.fileLogging.enabled', false);
     const copilotHasUsage = copilotMonth.totalTokens > 0 || copilotLastMonth.totalTokens > 0;
     const enableRealCacheDataButton = (copilotChatExtensionInstalled && !copilotDebugLoggingEnabled && copilotHasUsage)
-      ? `<button class="btn-tab" data-post="enableCopilotRealCacheData" style="background:rgba(57,255,20,0.1);color:#39FF14;border:1px solid rgba(57,255,20,0.3);border-radius:6px;padding:6px 14px;margin-top:8px;cursor:pointer;">✅ Enable Real Cache Data</button>`
+      ? `<button class="btn-tab" data-post="enableCopilotRealCacheData" style="background:rgba(var(--success-rgb),0.1);color:var(--success);border:1px solid rgba(var(--success-rgb),0.3);border-radius:6px;padding:6px 14px;margin-top:8px;cursor:pointer;">✅ Enable Real Cache Data</button>`
       : '';
     // Fixed prompt-prefix overhead: the system prompt and tool catalog Copilot resends on
     // every request. Shown only when sidecars were readable, since otherwise we know nothing.
@@ -511,8 +511,8 @@ export class DashboardProvider {
       </p>
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:14px;margin-bottom:16px;">
         <div class="mini-card"><div class="mini-label">Fixed Prefix / Request</div><div class="mini-val data-text">${fmt(pp.meanPrefixTokens)}</div></div>
-        ${pp.meanShareOfInput !== undefined ? `<div class="mini-card"><div class="mini-label">Share of a Typical Request</div><div class="mini-val data-text" style="color:${pp.meanShareOfInput > 0.6 ? '#f9e2af' : 'inherit'}">${Math.round(pp.meanShareOfInput * 100)}%</div></div>` : ''}
-        <div class="mini-card"><div class="mini-label">Unused Tool Schema</div><div class="mini-val data-text" style="color:${pp.meanUnusedToolTokens > 10000 ? '#f9e2af' : 'inherit'}">${fmt(pp.meanUnusedToolTokens)}</div></div>
+        ${pp.meanShareOfInput !== undefined ? `<div class="mini-card"><div class="mini-label">Share of a Typical Request</div><div class="mini-val data-text" style="color:${pp.meanShareOfInput > 0.6 ? 'var(--warning)' : 'inherit'}">${Math.round(pp.meanShareOfInput * 100)}%</div></div>` : ''}
+        <div class="mini-card"><div class="mini-label">Unused Tool Schema</div><div class="mini-val data-text" style="color:${pp.meanUnusedToolTokens > 10000 ? 'var(--warning)' : 'inherit'}">${fmt(pp.meanUnusedToolTokens)}</div></div>
         <div class="mini-card"><div class="mini-label">Tools Offered</div><div class="mini-val data-text">${pp.toolsOffered}</div></div>
         <div class="mini-card"><div class="mini-label">Tools Ever Called</div><div class="mini-val data-text">${pp.toolsEverUsed}</div></div>
       </div>
@@ -543,7 +543,7 @@ export class DashboardProvider {
       <p style="font-size:0.85em;color:var(--text-secondary);margin:-12px 0 18px">Copilot cached input is priced separately from fresh input in GitHub's model pricing table</p>
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:14px;margin-bottom:16px;">
         <div class="mini-card"><div class="mini-label">Cache Hit Rate</div><div class="mini-val data-text" style="color:${cacheHitColor}">${Math.round(ch.cacheHitRate * 100)}%</div></div>
-        <div class="mini-card"><div class="mini-label">Cache Savings (MTD)</div><div class="mini-val data-text" style="color:#39FF14">${fmtCost(ch.cacheSavingsUsd)}</div></div>
+        <div class="mini-card"><div class="mini-label">Cache Savings (MTD)</div><div class="mini-val data-text" style="color:var(--success)">${fmtCost(ch.cacheSavingsUsd)}</div></div>
         <div class="mini-card"><div class="mini-label">Cache Read Tokens</div><div class="mini-val data-text">${fmt(ch.totalCacheReadTokens)}</div></div>
         <div class="mini-card"><div class="mini-label">Cache Write Tokens</div><div class="mini-val data-text">${fmt(ch.totalCacheWriteTokens)}</div></div>
         <div class="mini-card"><div class="mini-label">Read/Write Ratio</div><div class="mini-val data-text">${ch.cacheWriteReadRatio.toFixed(1)}×</div></div>
@@ -566,7 +566,7 @@ export class DashboardProvider {
 
     // ── Cache efficiency card ──────────────────────────────────────────────
     const cacheHitPct = Math.round(m.cache.cacheHitRate * 100);
-    const cacheBarColor = cacheHitPct >= 30 ? '#39FF14' : cacheHitPct >= 10 ? '#f9e2af' : 'rgba(255,255,255,0.15)';
+    const cacheBarColor = cacheHitPct >= 30 ? 'var(--success)' : cacheHitPct >= 10 ? 'var(--warning)' : 'rgba(var(--fg-rgb),0.15)';
     const cacheCards = `
       <div class="card" style="border-top: 2px solid ${cacheBarColor};">
         <div class="card-label">Cache Hit Rate</div>
@@ -599,7 +599,7 @@ export class DashboardProvider {
       const mon = m.currentMonthByProvider[id];
       const lmo = m.lastMonthByProvider[id];
       return `
-        ${(id === 'copilot' && copilotQuota) ? `<div class="card" style="border-top:2px solid ${copilotQuota.isOverQuota ? '#f38ba8' : copilotQuota.percentRemaining < 20 ? '#f9e2af' : 'var(--primary)'}">
+        ${(id === 'copilot' && copilotQuota) ? `<div class="card" style="border-top:2px solid ${copilotQuota.isOverQuota ? 'var(--danger)' : copilotQuota.percentRemaining < 20 ? 'var(--warning)' : 'var(--primary)'}">
           <div class="card-label">Copilot Quota Remaining</div>
           <div class="card-value data-text">${copilotQuota.unlimited ? 'Unlimited' : `${fmt(copilotQuota.remaining)}/${fmt(copilotQuota.entitlement)}`}</div>
           <div class="card-sub">${copilotQuota.unlimited ? copilotQuota.planLabel : (copilotQuota.isOverQuota ? `Over by ${fmt(copilotQuota.overageAmount)}` : `${copilotQuota.percentRemaining}% left`)} · resets ${copilotQuota.resetDays}d ${copilotQuota.resetHours}h</div>
@@ -835,10 +835,10 @@ export class DashboardProvider {
     // ── Anomaly badge HTML (pre-rendered server-side) ──────────────────────────
     const anomaly = m.anomaly;
     let anomalyBadgesHtml = '';
-    if (anomaly.isSpike) { anomalyBadgesHtml += `<div style="background:rgba(249,226,175,0.1);border:1px solid rgba(249,226,175,0.3);border-radius:4px;padding:8px 12px;margin-bottom:8px;font-size:0.85em;color:#f9e2af;">⚡ Today's spend is ${anomaly.todayZScore.toFixed(1)}σ above your 30-day average (potential spike)</div>`; }
-    if (anomaly.runawaySessionsCount > 0) { anomalyBadgesHtml += `<div style="background:rgba(255,77,77,0.08);border:1px solid rgba(255,77,77,0.25);border-radius:4px;padding:8px 12px;margin-bottom:8px;font-size:0.85em;color:#ff8a8a;">🔥 ${anomaly.runawaySessionsCount} runaway session(s) this month</div>`; }
-    if (anomaly.burnAcceleration > 1.2) { anomalyBadgesHtml += `<div style="background:rgba(249,226,175,0.08);border:1px solid rgba(249,226,175,0.25);border-radius:4px;padding:8px 12px;margin-bottom:8px;font-size:0.85em;color:#f9e2af;">🔺 Spend acceleration: last 7 days = ${anomaly.burnAcceleration.toFixed(1)}× the prior 7 days</div>`; }
-    if (anomaly.consecutiveHighDays >= 3) { anomalyBadgesHtml += `<div style="background:rgba(0,122,255,0.07);border:1px solid rgba(0,122,255,0.2);border-radius:4px;padding:8px 12px;margin-bottom:8px;font-size:0.85em;color:#6db3ff;">📈 ${anomaly.consecutiveHighDays} consecutive high-spend days</div>`; }
+    if (anomaly.isSpike) { anomalyBadgesHtml += `<div style="background:rgba(var(--warning-rgb),0.1);border:1px solid rgba(var(--warning-rgb),0.3);border-radius:4px;padding:8px 12px;margin-bottom:8px;font-size:0.85em;color:var(--warning);">⚡ Today's spend is ${anomaly.todayZScore.toFixed(1)}σ above your 30-day average (potential spike)</div>`; }
+    if (anomaly.runawaySessionsCount > 0) { anomalyBadgesHtml += `<div style="background:rgba(var(--red-soft-rgb),0.08);border:1px solid rgba(var(--red-soft-rgb),0.25);border-radius:4px;padding:8px 12px;margin-bottom:8px;font-size:0.85em;color:var(--rose-soft);">🔥 ${anomaly.runawaySessionsCount} runaway session(s) this month</div>`; }
+    if (anomaly.burnAcceleration > 1.2) { anomalyBadgesHtml += `<div style="background:rgba(var(--warning-rgb),0.08);border:1px solid rgba(var(--warning-rgb),0.25);border-radius:4px;padding:8px 12px;margin-bottom:8px;font-size:0.85em;color:var(--warning);">🔺 Spend acceleration: last 7 days = ${anomaly.burnAcceleration.toFixed(1)}× the prior 7 days</div>`; }
+    if (anomaly.consecutiveHighDays >= 3) { anomalyBadgesHtml += `<div style="background:rgba(var(--primary-rgb),0.07);border:1px solid rgba(var(--primary-rgb),0.2);border-radius:4px;padding:8px 12px;margin-bottom:8px;font-size:0.85em;color:var(--primary-soft);">📈 ${anomaly.consecutiveHighDays} consecutive high-spend days</div>`; }
     if (!anomalyBadgesHtml) { anomalyBadgesHtml = '<div style="color:var(--stage-4);font-size:0.9em;">✅ No anomalies detected this month.</div>'; }
 
     // ── Repo cost rows (initial render – overall) ──────────────────────────────
@@ -854,8 +854,8 @@ export class DashboardProvider {
           <td class="data-text">${fmt(tokens)}</td>
           <td class="data-text">${fmtCost(cost)}</td>
           <td style="width:100px;padding-right:12px;">
-            <div style="background:rgba(255,255,255,0.08);border-radius:2px;height:4px;overflow:hidden;">
-              <div style="background:#007AFF;width:${pct}%;height:100%;"></div>
+            <div style="background:rgba(var(--fg-rgb),0.08);border-radius:2px;height:4px;overflow:hidden;">
+              <div style="background:var(--primary);width:${pct}%;height:100%;"></div>
             </div>
             <span style="font-size:0.75em;color:var(--text-secondary);">${pct}%</span>
           </td>
@@ -974,21 +974,21 @@ ${assets.csp}
   .budget-team { margin-top: 8px; font-size: 0.8em; color: var(--text-secondary); border-top: 1px solid var(--border); padding-top: 8px; }
 
   /* Alerts */
-  .github-connect { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-radius: 6px; font-size: 0.85em; margin-bottom: 8px; background: rgba(255,255,255,0.04); border: 1px solid var(--border); color: var(--text-secondary); }
-  .github-connect.connected { border-color: rgba(57,255,20,0.3); background: rgba(57,255,20,0.04); color: var(--text-primary); }
+  .github-connect { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-radius: 6px; font-size: 0.85em; margin-bottom: 8px; background: rgba(var(--fg-rgb),0.04); border: 1px solid var(--border); color: var(--text-secondary); }
+  .github-connect.connected { border-color: rgba(var(--success-rgb),0.3); background: rgba(var(--success-rgb),0.04); color: var(--text-primary); }
   .gh-btn { padding: 4px 12px; border-radius: 4px; border: 1px solid var(--border); background: var(--bg-surface); color: var(--text-primary); cursor: pointer; font-size: 0.82em; white-space: nowrap; }
-  .gh-btn:hover { border-color: #39FF14; color: #39FF14; }
-  .gh-btn-danger:hover { border-color: #ff6b6b; color: #ff6b6b; }
-  .gh-credits-bar { margin-top: 8px; height: 4px; border-radius: 2px; background: rgba(255,255,255,0.1); overflow: hidden; }
-  .gh-credits-bar-fill { height: 100%; border-radius: 2px; background: #39FF14; transition: width 0.3s; }
+  .gh-btn:hover { border-color: var(--success); color: var(--success); }
+  .gh-btn-danger:hover { border-color: var(--rose); color: var(--rose); }
+  .gh-credits-bar { margin-top: 8px; height: 4px; border-radius: 2px; background: rgba(var(--fg-rgb),0.1); overflow: hidden; }
+  .gh-credits-bar-fill { height: 100%; border-radius: 2px; background: var(--success); transition: width 0.3s; }
   .alert { padding: 10px 14px; border-radius: 6px; font-size: 0.85em; margin-bottom: 8px; }
-  .alert-crit { background: rgba(255,77,77,0.1); border: 1px solid rgba(255,77,77,0.35); color: #ff8a8a; }
-  .alert-warn { background: rgba(249,226,175,0.08); border: 1px solid rgba(249,226,175,0.3); color: #f9e2af; }
-  .alert-info { background: rgba(0,122,255,0.07); border: 1px solid rgba(0,122,255,0.25); color: #6db3ff; }
+  .alert-crit { background: rgba(var(--red-soft-rgb),0.1); border: 1px solid rgba(var(--red-soft-rgb),0.35); color: var(--rose-soft); }
+  .alert-warn { background: rgba(var(--warning-rgb),0.08); border: 1px solid rgba(var(--warning-rgb),0.3); color: var(--warning); }
+  .alert-info { background: rgba(var(--primary-rgb),0.07); border: 1px solid rgba(var(--primary-rgb),0.25); color: var(--primary-soft); }
 
   .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px; margin-bottom: 32px; }
   .card { background: var(--bg-surface); border: 1px solid var(--border); border-radius: 4px; padding: 20px; transition: transform 0.2s; }
-  .card:hover { transform: translateY(-2px); box-shadow: 0 4px 20px rgba(0,0,0,0.5); }
+  .card:hover { transform: translateY(-2px); box-shadow: 0 4px 20px rgba(var(--shadow-rgb),0.5); }
   .card-label { font-size: 0.75em; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 8px; font-weight: 500; }
   .card-value { font-size: 2em; font-weight: 500; color: var(--text-primary); margin: 4px 0; }
   .card-sub { font-size: 0.75em; color: var(--text-secondary); }
@@ -1001,25 +1001,25 @@ ${assets.csp}
   th { text-align: left; padding: 11px 14px; background: var(--bg-surface-high); color: var(--text-secondary); font-size: 0.72em; text-transform: uppercase; letter-spacing: 0.05em; border-bottom: 1px solid var(--border); font-weight: 500; }
   td { padding: 11px 14px; border-bottom: 1px solid var(--border); font-size: 0.88em; }
   tr:last-child td { border-bottom: none; }
-  tr:hover td { background: rgba(255,255,255,0.02); }
+  tr:hover td { background: rgba(var(--fg-rgb),0.02); }
   .footer { text-align: center; padding: 16px; color: var(--text-secondary); font-size: 0.75em; font-style: italic; }
   .score-card { background: var(--bg-surface-high); padding: 20px; border-radius: 4px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
   .score-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; }
-  .sub-score-card { background: var(--bg-surface-high); padding: 14px; border-radius: 4px; border: 1px solid rgba(255,255,255,0.02); }
-  .loading-bar{position:fixed;top:0;left:0;right:0;z-index:100;height:3px;background:rgba(0,122,255,0.15);overflow:hidden;}
+  .sub-score-card { background: var(--bg-surface-high); padding: 14px; border-radius: 4px; border: 1px solid rgba(var(--fg-rgb),0.02); }
+  .loading-bar{position:fixed;top:0;left:0;right:0;z-index:100;height:3px;background:rgba(var(--primary-rgb),0.15);overflow:hidden;}
   .loading-bar-fill{height:100%;width:40%;background:var(--primary);border-radius:0 2px 2px 0;animation:loadslide 1.4s ease-in-out infinite;}
   @keyframes loadslide{0%{transform:translateX(-100%)}60%{transform:translateX(280%)}100%{transform:translateX(280%)}}
-  .loading-banner{background:rgba(0,122,255,0.08);border-bottom:1px solid rgba(0,122,255,0.2);padding:8px 32px;font-size:0.82em;color:#6db3ff;display:flex;align-items:center;gap:8px;}
-  .loading-spinner{width:12px;height:12px;border:2px solid rgba(0,122,255,0.3);border-top-color:var(--primary);border-radius:50%;animation:spin 0.7s linear infinite;flex-shrink:0;}
+  .loading-banner{background:rgba(var(--primary-rgb),0.08);border-bottom:1px solid rgba(var(--primary-rgb),0.2);padding:8px 32px;font-size:0.82em;color:var(--primary-soft);display:flex;align-items:center;gap:8px;}
+  .loading-spinner{width:12px;height:12px;border:2px solid rgba(var(--primary-rgb),0.3);border-top-color:var(--primary);border-radius:50%;animation:spin 0.7s linear infinite;flex-shrink:0;}
   @keyframes spin{to{transform:rotate(360deg)}}
-  .copilot-pill { position: fixed; bottom: 24px; right: 24px; background: var(--bg-surface); border: 1px solid rgba(57,255,20,0.35); border-radius: 20px; padding: 8px 16px; font-size: 0.82em; font-weight: 600; font-family: var(--font-primary); color: #39FF14; cursor: pointer; display: flex; align-items: center; gap: 8px; box-shadow: 0 2px 16px rgba(57,255,20,0.15); transition: all 0.18s ease; z-index: 50; }
-  .copilot-pill:hover { box-shadow: 0 2px 24px rgba(57,255,20,0.3); transform: translateY(-1px); }
+  .copilot-pill { position: fixed; bottom: 24px; right: 24px; background: var(--bg-surface); border: 1px solid rgba(var(--success-rgb),0.35); border-radius: 20px; padding: 8px 16px; font-size: 0.82em; font-weight: 600; font-family: var(--font-primary); color: var(--success); cursor: pointer; display: flex; align-items: center; gap: 8px; box-shadow: 0 2px 16px rgba(var(--success-rgb),0.15); transition: all 0.18s ease; z-index: 50; }
+  .copilot-pill:hover { box-shadow: 0 2px 24px rgba(var(--success-rgb),0.3); transform: translateY(-1px); }
 </style>
 </head>
 <body>
-  <div id="navOverlay" style="display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(14,14,14,0.88);z-index:500;justify-content:center;align-items:center;flex-direction:column;gap:14px;backdrop-filter:blur(2px);">
-    <div style="width:36px;height:36px;border:3px solid rgba(0,122,255,0.25);border-top-color:#007AFF;border-radius:50%;animation:spin 0.8s linear infinite;"></div>
-    <div id="navOverlayText" style="color:#6db3ff;font-size:13px;font-weight:500;letter-spacing:0.2px;"></div>
+  <div id="navOverlay" style="display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(var(--shadow-rgb),0.88);z-index:500;justify-content:center;align-items:center;flex-direction:column;gap:14px;backdrop-filter:blur(2px);">
+    <div style="width:36px;height:36px;border:3px solid rgba(var(--primary-rgb),0.25);border-top-color:var(--primary);border-radius:50%;animation:spin 0.8s linear infinite;"></div>
+    <div id="navOverlayText" style="color:var(--primary-soft);font-size:13px;font-weight:500;letter-spacing:0.2px;"></div>
   </div>
   ${navTopbarHtml(logoUri, true, refreshing,
     (githubUser ? '' : '<button id="btnConnectGithub" data-post="connectGitHub" style="display:inline-flex;align-items:center;gap:5px;background:var(--bg-surface);border:1px solid var(--border);border-radius:7px;padding:5px 10px;color:var(--text-secondary);cursor:pointer;font-size:12px;font-weight:500;font-family:var(--font-primary);height:28px;white-space:nowrap;transition:all 0.15s ease;">🐙 Connect GitHub</button>')
@@ -1029,44 +1029,44 @@ ${assets.csp}
   ${navFilterbarHtml()}
 
   <!-- ── Share info panel (shown when sharing is active) ─────── -->
-  <div id="sharePanel" style="display:none;background:rgba(0,122,255,0.07);border-bottom:1px solid rgba(0,122,255,0.2);padding:14px 32px;">
+  <div id="sharePanel" style="display:none;background:rgba(var(--primary-rgb),0.07);border-bottom:1px solid rgba(var(--primary-rgb),0.2);padding:14px 32px;">
     <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap;">
       <div style="flex:1;min-width:260px;">
-        <div style="font-size:12px;font-weight:600;color:#6db3ff;margin-bottom:10px;letter-spacing:0.04em;text-transform:uppercase;">⬆ Sharing Active - expires in 30 min</div>
+        <div style="font-size:12px;font-weight:600;color:var(--primary-soft);margin-bottom:10px;letter-spacing:0.04em;text-transform:uppercase;">⬆ Sharing Active - expires in 30 min</div>
         <div id="shareUrlRows" style="display:flex;flex-direction:column;gap:7px;"></div>
-        <div id="shareWarning" style="display:none;margin-top:10px;font-size:11.5px;color:#f9e2af;background:rgba(249,226,175,0.07);border:1px solid rgba(249,226,175,0.2);border-radius:5px;padding:8px 12px;line-height:1.55;"></div>
+        <div id="shareWarning" style="display:none;margin-top:10px;font-size:11.5px;color:var(--warning);background:rgba(var(--warning-rgb),0.07);border:1px solid rgba(var(--warning-rgb),0.2);border-radius:5px;padding:8px 12px;line-height:1.55;"></div>
       </div>
       <div style="display:flex;gap:8px;flex-shrink:0;align-items:flex-start;">
-        <button id="btnShowQr" style="display:none;padding:5px 12px;border-radius:6px;border:1px solid rgba(0,122,255,0.35);background:rgba(0,122,255,0.1);color:#6db3ff;cursor:pointer;font-size:12px;font-weight:500;height:28px;white-space:nowrap;">⬛ QR Code</button>
-        <button id="btnShareHelp" style="padding:5px 12px;border-radius:6px;border:1px solid rgba(255,255,255,0.12);background:rgba(255,255,255,0.04);color:#8a8fa8;cursor:pointer;font-size:12px;font-weight:500;height:28px;white-space:nowrap;">? Help</button>
-        <button id="btnStopSharing" style="padding:5px 12px;border-radius:6px;border:1px solid rgba(255,77,77,0.35);background:rgba(255,77,77,0.1);color:#ff8a8a;cursor:pointer;font-size:12px;font-weight:500;height:28px;white-space:nowrap;">✕ Stop Sharing</button>
+        <button id="btnShowQr" style="display:none;padding:5px 12px;border-radius:6px;border:1px solid rgba(var(--primary-rgb),0.35);background:rgba(var(--primary-rgb),0.1);color:var(--primary-soft);cursor:pointer;font-size:12px;font-weight:500;height:28px;white-space:nowrap;">⬛ QR Code</button>
+        <button id="btnShareHelp" style="padding:5px 12px;border-radius:6px;border:1px solid rgba(var(--fg-rgb),0.12);background:rgba(var(--fg-rgb),0.04);color:var(--text-muted);cursor:pointer;font-size:12px;font-weight:500;height:28px;white-space:nowrap;">? Help</button>
+        <button id="btnStopSharing" style="padding:5px 12px;border-radius:6px;border:1px solid rgba(var(--red-soft-rgb),0.35);background:rgba(var(--red-soft-rgb),0.1);color:var(--rose-soft);cursor:pointer;font-size:12px;font-weight:500;height:28px;white-space:nowrap;">✕ Stop Sharing</button>
       </div>
     </div>
   </div>
 
   <!-- ── QR code modal ──────────────────────────────────────────── -->
-  <div id="qrModal" style="display:none;position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,0.7);align-items:center;justify-content:center;">
-    <div style="background:#1a1919;border:1px solid rgba(255,255,255,0.12);border-radius:12px;padding:28px 32px;text-align:center;max-width:320px;width:90%;">
-      <div style="font-size:13px;font-weight:600;color:#e5e2e1;margin-bottom:4px;">Scan to open on your device</div>
-      <div id="qrUrlLabel" style="font-size:11px;color:#8a8fa8;margin-bottom:18px;word-break:break-all;"></div>
+  <div id="qrModal" style="display:none;position:fixed;inset:0;z-index:9999;background:rgba(var(--shadow-rgb),0.7);align-items:center;justify-content:center;">
+    <div style="background:var(--bg-surface);border:1px solid rgba(var(--fg-rgb),0.12);border-radius:12px;padding:28px 32px;text-align:center;max-width:320px;width:90%;">
+      <div style="font-size:13px;font-weight:600;color:var(--text-primary);margin-bottom:4px;">Scan to open on your device</div>
+      <div id="qrUrlLabel" style="font-size:11px;color:var(--text-muted);margin-bottom:18px;word-break:break-all;"></div>
       <img id="qrImage" src="" alt="QR Code" style="width:200px;height:200px;border-radius:8px;display:block;margin:0 auto 18px;" />
-      <button id="btnCloseQr" style="padding:6px 20px;border-radius:6px;border:1px solid rgba(255,255,255,0.15);background:rgba(255,255,255,0.06);color:#e5e2e1;cursor:pointer;font-size:12px;">Close</button>
+      <button id="btnCloseQr" style="padding:6px 20px;border-radius:6px;border:1px solid rgba(var(--fg-rgb),0.15);background:rgba(var(--fg-rgb),0.06);color:var(--text-primary);cursor:pointer;font-size:12px;">Close</button>
     </div>
   </div>
 
   <!-- ── Share help modal ─────────────────────────────────────── -->
-  <div id="shareHelpModal" style="display:none;position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,0.75);align-items:flex-start;justify-content:center;overflow-y:auto;padding:40px 16px;">
-    <div style="background:#1a1919;border:1px solid rgba(255,255,255,0.12);border-radius:12px;padding:28px 32px;max-width:580px;width:100%;margin:auto;position:relative;">
+  <div id="shareHelpModal" style="display:none;position:fixed;inset:0;z-index:9999;background:rgba(var(--shadow-rgb),0.75);align-items:flex-start;justify-content:center;overflow-y:auto;padding:40px 16px;">
+    <div style="background:var(--bg-surface);border:1px solid rgba(var(--fg-rgb),0.12);border-radius:12px;padding:28px 32px;max-width:580px;width:100%;margin:auto;position:relative;">
       <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;">
-        <div style="font-size:15px;font-weight:700;color:#e5e2e1;">How to share with another device</div>
-        <button id="btnCloseShareHelp" style="background:none;border:none;color:#8a8fa8;cursor:pointer;font-size:18px;line-height:1;padding:2px 6px;">✕</button>
+        <div style="font-size:15px;font-weight:700;color:var(--text-primary);">How to share with another device</div>
+        <button id="btnCloseShareHelp" style="background:none;border:none;color:var(--text-muted);cursor:pointer;font-size:18px;line-height:1;padding:2px 6px;">✕</button>
       </div>
 
       <!-- Scenario tabs -->
       <div style="display:flex;gap:6px;margin-bottom:20px;flex-wrap:wrap;">
-        <button class="help-tab active" data-tab="normal" style="padding:4px 12px;border-radius:5px;border:1px solid rgba(0,122,255,0.4);background:rgba(0,122,255,0.15);color:#6db3ff;cursor:pointer;font-size:12px;font-weight:500;">Normal / macOS / Linux</button>
-        <button class="help-tab" data-tab="wsl" style="padding:4px 12px;border-radius:5px;border:1px solid rgba(255,255,255,0.1);background:rgba(255,255,255,0.04);color:#8a8fa8;cursor:pointer;font-size:12px;font-weight:500;">WSL (Windows)</button>
-        <button class="help-tab" data-tab="ssh" style="padding:4px 12px;border-radius:5px;border:1px solid rgba(255,255,255,0.1);background:rgba(255,255,255,0.04);color:#8a8fa8;cursor:pointer;font-size:12px;font-weight:500;">SSH Remote</button>
+        <button class="help-tab active" data-tab="normal" style="padding:4px 12px;border-radius:5px;border:1px solid rgba(var(--primary-rgb),0.4);background:rgba(var(--primary-rgb),0.15);color:var(--primary-soft);cursor:pointer;font-size:12px;font-weight:500;">Normal / macOS / Linux</button>
+        <button class="help-tab" data-tab="wsl" style="padding:4px 12px;border-radius:5px;border:1px solid rgba(var(--fg-rgb),0.1);background:rgba(var(--fg-rgb),0.04);color:var(--text-muted);cursor:pointer;font-size:12px;font-weight:500;">WSL (Windows)</button>
+        <button class="help-tab" data-tab="ssh" style="padding:4px 12px;border-radius:5px;border:1px solid rgba(var(--fg-rgb),0.1);background:rgba(var(--fg-rgb),0.04);color:var(--text-muted);cursor:pointer;font-size:12px;font-weight:500;">SSH Remote</button>
       </div>
 
       <!-- Normal tab -->
@@ -1113,7 +1113,7 @@ ${assets.csp}
         ${helpStep(5, 'Set the host and scan', `
           Set <code>aiInsights.shareHost</code> to your Windows LAN IP (<code>192.168.1.42</code>). Click <b>⬛ QR Code</b> and scan from your phone.
         `)}
-        <div style="margin-top:14px;padding:10px 14px;background:rgba(249,226,175,0.06);border:1px solid rgba(249,226,175,0.18);border-radius:6px;font-size:11.5px;color:#f9e2af;line-height:1.6;">
+        <div style="margin-top:14px;padding:10px 14px;background:rgba(var(--warning-rgb),0.06);border:1px solid rgba(var(--warning-rgb),0.18);border-radius:6px;font-size:11.5px;color:var(--warning);line-height:1.6;">
           <b>Note:</b> WSL IP changes on every WSL restart. Re-run step 4 (or click <b>Copy Windows Command</b> again) whenever it changes.
           With a fixed <code>aiInsights.sharePort</code> the firewall rule is permanent - only the <code>netsh portproxy</code> line needs to be re-run.
         </div>
@@ -1149,7 +1149,7 @@ ${assets.csp}
     const valueGenerated = hoursSaved * roiConfig.hourlyRate;
     const aiCost = m.currentMonth.estimatedCost;
     const roiMult = aiCost > 0 ? valueGenerated / aiCost : 0;
-    const roiColor = roiMult >= 10 ? 'var(--stage-4)' : roiMult >= 3 ? '#f9e2af' : 'var(--stage-1)';
+    const roiColor = roiMult >= 10 ? 'var(--stage-4)' : roiMult >= 3 ? 'var(--warning)' : 'var(--stage-1)';
     const fmtH = (h: number) => h < 1 ? `${Math.round(h * 60)}min` : `${h.toFixed(1)}h`;
     return `<div class="section" style="margin-bottom:24px;">
       <h2 id="devImpactTitle">⏱ Developer Impact - This Month</h2>
@@ -1166,14 +1166,14 @@ ${assets.csp}
     const hs = healthScore;
     const compRows = hs.components.map(c => {
       const barPct = c.maxPoints > 0 ? Math.round((c.points / c.maxPoints) * 100) : 0;
-      const barColor = barPct >= 80 ? '#39FF14' : barPct >= 50 ? '#f9e2af' : '#f38ba8';
+      const barColor = barPct >= 80 ? 'var(--success)' : barPct >= 50 ? 'var(--warning)' : 'var(--danger)';
       const scoreText = c.score < 0 ? '-' : `${c.score}/100`;
       return `<tr>
         <td style="font-size:0.85em;">${c.label}</td>
         <td class="data-text" style="text-align:right;font-size:0.82em;color:var(--text-secondary);">${scoreText}</td>
         <td class="data-text" style="text-align:right;font-size:0.85em;font-weight:600;">${c.points}/${c.maxPoints}</td>
         <td style="width:80px;padding-right:8px;">
-          <div style="background:rgba(255,255,255,0.08);border-radius:2px;height:4px;overflow:hidden;">
+          <div style="background:rgba(var(--fg-rgb),0.08);border-radius:2px;height:4px;overflow:hidden;">
             <div style="background:${barColor};width:${barPct}%;height:100%;"></div>
           </div>
         </td>
@@ -1193,7 +1193,7 @@ ${assets.csp}
           <button class="insight-dismiss-btn" data-insight-id="${ins.id}" title="Dismiss" style="background:transparent;border:none;color:var(--text-secondary);cursor:pointer;font-size:0.95em;">✕</button>
         </span>` : ''}
       </li>`).join('');
-    return `<div class="section" style="border-top:3px solid ${hs.gradeColor};margin-bottom:20px;">
+    return `<div class="section" style="border-top:3px solid ${tokenForColor(hs.gradeColor)};margin-bottom:20px;">
       <div style="display:flex;justify-content:flex-end;gap:8px;margin-bottom:-8px;">
         <button id="btnSaveHealthPng" style="background:transparent;border:1px solid var(--border);color:var(--text-primary);border-radius:4px;cursor:pointer;font-size:0.78em;padding:5px 10px;">📷 Save PNG</button>
         <button id="btnCopyHealthPng" style="background:transparent;border:1px solid var(--border);color:var(--text-primary);border-radius:4px;cursor:pointer;font-size:0.78em;padding:5px 10px;">📋 Copy Image</button>
@@ -1201,15 +1201,15 @@ ${assets.csp}
       </div>
       <div style="display:flex;align-items:center;gap:20px;margin-bottom:16px;">
         <div style="text-align:center;min-width:64px;">
-          <div style="font-size:3em;font-weight:800;line-height:1;color:${hs.gradeColor};">${hs.grade}</div>
+          <div style="font-size:3em;font-weight:800;line-height:1;color:${tokenForColor(hs.gradeColor)};">${hs.grade}</div>
           <div style="font-size:0.72em;text-transform:uppercase;letter-spacing:0.08em;color:var(--text-secondary);margin-top:2px;">AI Health</div>
         </div>
         <div style="flex:1;">
           <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;">
-            <div style="font-size:1.15em;font-weight:600;">Usage Health Score &nbsp;<span class="data-text" style="color:${hs.gradeColor};">${hs.overall}/100</span></div>
+            <div style="font-size:1.15em;font-weight:600;">Usage Health Score &nbsp;<span class="data-text" style="color:${tokenForColor(hs.gradeColor)};">${hs.overall}/100</span></div>
           </div>
-          <div style="background:rgba(255,255,255,0.06);border-radius:4px;height:8px;overflow:hidden;max-width:320px;">
-            <div style="background:${hs.gradeColor};width:${hs.overall}%;height:100%;border-radius:4px;transition:width 0.4s ease;"></div>
+          <div style="background:rgba(var(--fg-rgb),0.06);border-radius:4px;height:8px;overflow:hidden;max-width:320px;">
+            <div style="background:${tokenForColor(hs.gradeColor)};width:${hs.overall}%;height:100%;border-radius:4px;transition:width 0.4s ease;"></div>
           </div>
         </div>
         <div style="min-width:200px;">
@@ -1258,8 +1258,8 @@ ${assets.csp}
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px">
       <h2 style="margin:0">📈 Daily Token Usage - Last 30 Days</h2>
       <div style="display:flex;gap:8px">
-        <button class="btn-tab" data-nav="showSessions" data-label="Loading sessions…" style="background:rgba(255,255,255,0.06);color:var(--text-secondary);border:1px solid rgba(255,255,255,0.1);border-radius:6px;padding:6px 14px">📋 Sessions</button>
-        <button class="btn-tab" data-nav="showPromptHistory" data-label="Loading prompt history…" style="background:rgba(0,122,255,0.12);color:#007AFF;border:1px solid rgba(0,122,255,0.25);border-radius:6px;padding:6px 14px">⚡ Prompt History</button>
+        <button class="btn-tab" data-nav="showSessions" data-label="Loading sessions…" style="background:rgba(var(--fg-rgb),0.06);color:var(--text-secondary);border:1px solid rgba(var(--fg-rgb),0.1);border-radius:6px;padding:6px 14px">📋 Sessions</button>
+        <button class="btn-tab" data-nav="showPromptHistory" data-label="Loading prompt history…" style="background:rgba(var(--primary-rgb),0.12);color:var(--primary);border:1px solid rgba(var(--primary-rgb),0.25);border-radius:6px;padding:6px 14px">⚡ Prompt History</button>
       </div>
     </div>
     <div style="position:relative;height:240px"><canvas id="dashChart"></canvas></div>
@@ -1346,10 +1346,10 @@ ${assets.csp}
     <p style="font-size:0.82em;color:var(--text-secondary);margin:-14px 0 16px">Automatic detection of unusual spend patterns, runaway sessions, and budget risk</p>
     <div id="anomalyBadges"></div>
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:14px;margin-top:16px;">
-      <div class="mini-card"><div class="mini-label">Today's Z-Score</div><div class="mini-val data-text" id="anomalyZScore" style="color:${Math.abs(m.anomaly.todayZScore) > 2 ? '#FF4D4D' : 'var(--text-primary)'};">${m.anomaly.todayZScore.toFixed(2)}σ</div></div>
-      <div class="mini-card"><div class="mini-label">Runaway Sessions</div><div class="mini-val data-text" style="color:${m.anomaly.runawaySessionsCount > 0 ? '#FF4D4D' : 'var(--stage-4)'};">${m.anomaly.runawaySessionsCount}</div></div>
-      <div class="mini-card"><div class="mini-label">Burn Acceleration</div><div class="mini-val data-text" style="color:${m.anomaly.burnAcceleration > 1.2 ? '#f9e2af' : 'var(--text-primary)'};">${m.anomaly.burnAcceleration.toFixed(2)}×</div></div>
-      <div class="mini-card"><div class="mini-label">Consecutive High Days</div><div class="mini-val data-text" style="color:${m.anomaly.consecutiveHighDays >= 3 ? '#f9e2af' : 'var(--text-primary)'};">${m.anomaly.consecutiveHighDays}</div></div>
+      <div class="mini-card"><div class="mini-label">Today's Z-Score</div><div class="mini-val data-text" id="anomalyZScore" style="color:${Math.abs(m.anomaly.todayZScore) > 2 ? 'var(--red-soft)' : 'var(--text-primary)'};">${m.anomaly.todayZScore.toFixed(2)}σ</div></div>
+      <div class="mini-card"><div class="mini-label">Runaway Sessions</div><div class="mini-val data-text" style="color:${m.anomaly.runawaySessionsCount > 0 ? 'var(--red-soft)' : 'var(--stage-4)'};">${m.anomaly.runawaySessionsCount}</div></div>
+      <div class="mini-card"><div class="mini-label">Burn Acceleration</div><div class="mini-val data-text" style="color:${m.anomaly.burnAcceleration > 1.2 ? 'var(--warning)' : 'var(--text-primary)'};">${m.anomaly.burnAcceleration.toFixed(2)}×</div></div>
+      <div class="mini-card"><div class="mini-label">Consecutive High Days</div><div class="mini-val data-text" style="color:${m.anomaly.consecutiveHighDays >= 3 ? 'var(--warning)' : 'var(--text-primary)'};">${m.anomaly.consecutiveHighDays}</div></div>
     </div>
   </div>
 
@@ -1361,7 +1361,7 @@ ${assets.csp}
       <div class="mini-card"><div class="mini-label">Manual Compactions</div><div class="mini-val data-text">${m.sessionHygiene.manualCompactions}</div></div>
       <div class="mini-card"><div class="mini-label">Auto Compactions</div><div class="mini-val data-text">${m.sessionHygiene.autoCompactions}</div></div>
       <div class="mini-card"><div class="mini-label">Tokens Reclaimed</div><div class="mini-val data-text">${fmt(m.sessionHygiene.tokensReclaimed)}</div></div>
-      <div class="mini-card"><div class="mini-label">Marathon Sessions ${tip('Sessions flagged as very long: over 80 turns or running for more than 3 hours.')}</div><div class="mini-val data-text" style="color:${m.sessionHygiene.marathonSessions > 0 ? '#f9e2af' : 'var(--text-primary)'};">${m.sessionHygiene.marathonSessions}</div>${m.sessionHygiene.longestMarathonMinutes > 0 ? `<div style="font-size:0.75em;color:var(--text-secondary);">longest ${Math.round(m.sessionHygiene.longestMarathonMinutes / 60 * 10) / 10}h</div>` : ''}</div>
+      <div class="mini-card"><div class="mini-label">Marathon Sessions ${tip('Sessions flagged as very long: over 80 turns or running for more than 3 hours.')}</div><div class="mini-val data-text" style="color:${m.sessionHygiene.marathonSessions > 0 ? 'var(--warning)' : 'var(--text-primary)'};">${m.sessionHygiene.marathonSessions}</div>${m.sessionHygiene.longestMarathonMinutes > 0 ? `<div style="font-size:0.75em;color:var(--text-secondary);">longest ${Math.round(m.sessionHygiene.longestMarathonMinutes / 60 * 10) / 10}h</div>` : ''}</div>
     </div>
   </div>
 
@@ -1372,7 +1372,7 @@ ${assets.csp}
     ${(() => {
       const a = acceptance ?? { triggered: 0, accepted: 0, acceptanceRate: 0, since: new Date() };
       const pct = Math.round(a.acceptanceRate * 100);
-      const col = pct >= 30 ? 'var(--stage-4)' : pct >= 10 ? '#f9e2af' : 'var(--stage-1)';
+      const col = pct >= 30 ? 'var(--stage-4)' : pct >= 10 ? 'var(--warning)' : 'var(--stage-1)';
       const lbl = pct >= 30 ? 'Good' : pct >= 10 ? 'Fair' : a.triggered === 0 ? 'No data yet' : 'Low';
       return `
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:14px;margin-bottom:16px;">
@@ -1399,7 +1399,7 @@ ${assets.csp}
       const accPct  = total > 0 ? Math.round((d.accepted / total) * 100) : 0;
       const updPct  = total > 0 ? Math.round((d.updated  / total) * 100) : 0;
       const decPct  = total > 0 ? Math.round((d.declined / total) * 100) : 0;
-      const accCol  = accPct >= 60 ? 'var(--stage-4)' : accPct >= 30 ? '#f9e2af' : 'var(--stage-1)';
+      const accCol  = accPct >= 60 ? 'var(--stage-4)' : accPct >= 30 ? 'var(--warning)' : 'var(--stage-1)';
       const noData  = total === 0;
       return `
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:14px;margin-bottom:16px;">
@@ -1415,7 +1415,7 @@ ${assets.csp}
       </div>
       <div class="mini-card">
         <div class="mini-label">✏️ Updated</div>
-        <div class="mini-val data-text" style="color:#f9e2af;">${d.updated.toLocaleString()}</div>
+        <div class="mini-val data-text" style="color:var(--warning);">${d.updated.toLocaleString()}</div>
         <div style="font-size:0.72em;color:var(--text-secondary);margin-top:4px;">${noData ? '-' : updPct + '% of resolved'}</div>
       </div>
       <div class="mini-card">
@@ -1433,7 +1433,7 @@ ${assets.csp}
       </div>
       <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;">
         <span style="font-size:0.82em;color:var(--text-secondary);min-width:70px;">Updated</span>
-        <div style="flex:1;background:var(--bg-base);border-radius:4px;height:6px;overflow:hidden;"><div style="background:#f9e2af;width:${updPct}%;height:100%;"></div></div>
+        <div style="flex:1;background:var(--bg-base);border-radius:4px;height:6px;overflow:hidden;"><div style="background:var(--warning);width:${updPct}%;height:100%;"></div></div>
         <span class="data-text" style="font-size:0.82em;min-width:32px;">${updPct}%</span>
       </div>
       <div style="display:flex;align-items:center;gap:8px;">
@@ -1472,7 +1472,7 @@ ${assets.csp}
   </div>
 
   <!-- ── Disclaimer / how this works ──────────────────────────────── -->
-  <div class="section" style="background:rgba(0,122,255,0.04);border-color:rgba(0,122,255,0.15);">
+  <div class="section" style="background:rgba(var(--primary-rgb),0.04);border-color:rgba(var(--primary-rgb),0.15);">
     <h2 style="font-size:0.95em;">ℹ️ About This Data</h2>
     <p style="font-size:0.82em;color:var(--text-secondary);line-height:1.7;margin-bottom:10px;">
       AI Insights builds every number on this dashboard by reading <strong>AI session logs stored locally on this machine</strong> - nothing is uploaded anywhere. That local-only approach means these numbers can diverge from what your provider's own billing page shows:
@@ -1506,6 +1506,7 @@ ${assets.csp}
   <div class="footer">AI Insights · Token usage is tracked locally. ${githubUser ? '1 GitHub Copilot AI credit = $0.01 USD.' : 'Connect GitHub Copilot to see budget tracking.'}</div>
   </div><!-- /ns-content -->
   <script nonce="${assets.nonce}" src="${assets.chartJsUri}"></script>
+${chartThemeScript(assets.nonce)}
   <script nonce="${assets.nonce}">
     if (typeof window.vscode === 'undefined') {
       window.vscode = acquireVsCodeApi();
@@ -1629,7 +1630,7 @@ ${assets.csp}
       tbody.innerHTML = providerCostData.map(function(d) {
         var name = NAMES[d.id] || d.id;
         var isBest = d.id === bestId;
-        return '<tr' + (isBest ? ' style="background:rgba(57,255,20,0.04)"' : '') + '>'
+        return '<tr' + (isBest ? ' style="background:rgba(var(--success-rgb),0.04)"' : '') + '>'
           + '<td>' + name + (isBest ? ' <span style="font-size:0.75em;color:var(--stage-4)">★ best</span>' : '') + '</td>'
           + '<td class="data-text" style="text-align:right">$' + d.totalCost.toFixed(4) + '</td>'
           + '<td class="data-text" style="text-align:right">' + fmtN(d.outputTokens) + '</td>'
@@ -1745,7 +1746,7 @@ ${assets.csp}
       if (typeof Chart === 'undefined') { throw new Error('Chart.js not loaded'); }
       var allData = ${allChartDataJson};
       Chart.defaults.font.family = 'Inter, system-ui, sans-serif';
-      Chart.defaults.color = '#c1c6d7';
+      Chart.defaults.color = 'var(--text-label)';
 
       function buildChart(data) {
         if (dashChart) { dashChart.destroy(); dashChart = null; }
@@ -1759,8 +1760,8 @@ ${assets.csp}
                 type: 'bar',
                 label: 'Tokens',
                 data: data.tokens,
-                backgroundColor: 'rgba(0,122,255,0.45)',
-                borderColor: '#007AFF',
+                backgroundColor: 'rgba(var(--primary-rgb),0.45)',
+                borderColor: 'var(--primary)',
                 borderWidth: 1,
                 yAxisID: 'y',
               },
@@ -1768,11 +1769,11 @@ ${assets.csp}
                 type: 'line',
                 label: 'Cost (USD)',
                 data: data.costs,
-                borderColor: '#39FF14',
-                backgroundColor: 'rgba(57,255,20,0.06)',
+                borderColor: 'var(--success)',
+                backgroundColor: 'rgba(var(--success-rgb),0.06)',
                 borderWidth: 2,
                 pointRadius: 3,
-                pointBackgroundColor: '#39FF14',
+                pointBackgroundColor: 'var(--success)',
                 tension: 0.3,
                 fill: true,
                 yAxisID: 'y2',
@@ -1784,7 +1785,7 @@ ${assets.csp}
             maintainAspectRatio: false,
             interaction: { mode: 'index', intersect: false },
             plugins: {
-              legend: { labels: { color: '#c1c6d7', font: { size: 11 }, boxWidth: 12, padding: 12 } },
+              legend: { labels: { color: 'var(--text-label)', font: { size: 11 }, boxWidth: 12, padding: 12 } },
               tooltip: {
                 callbacks: {
                   label: function(ctx) {
@@ -1802,14 +1803,14 @@ ${assets.csp}
               y: {
                 beginAtZero: true,
                 position: 'left',
-                grid: { color: 'rgba(255,255,255,0.05)' },
-                ticks: { color: '#007AFF', callback: function(v) { return v >= 1e6 ? (v/1e6).toFixed(1)+'M' : v >= 1e3 ? (v/1e3).toFixed(1)+'K' : v; } },
+                grid: { color: 'rgba(var(--fg-rgb),0.05)' },
+                ticks: { color: 'var(--primary)', callback: function(v) { return v >= 1e6 ? (v/1e6).toFixed(1)+'M' : v >= 1e3 ? (v/1e3).toFixed(1)+'K' : v; } },
               },
               y2: {
                 beginAtZero: true,
                 position: 'right',
                 grid: { display: false },
-                ticks: { color: '#39FF14', callback: function(v) { return '$' + Number(v).toFixed(3); } },
+                ticks: { color: 'var(--success)', callback: function(v) { return '$' + Number(v).toFixed(3); } },
               },
             },
           },
@@ -1880,10 +1881,10 @@ ${assets.csp}
       }
       function fmtDiff2(cur, prev) {
         if (!prev && prev !== 0) { return ''; }
-        if (prev === 0) { return cur > 0 ? '<span style="color:#39FF14">new \u2191</span>' : ''; }
+        if (prev === 0) { return cur > 0 ? '<span style="color:var(--success)">new \u2191</span>' : ''; }
         var pct = (cur - prev) / prev * 100;
         var up = pct >= 0;
-        return '<span style="color:'+(up?'#39FF14':'#FF6B6B')+'">'+(up?'\u2191':'\u2193')+' '+Math.abs(pct).toFixed(0)+'%</span>';
+        return '<span style="color:'+(up?'var(--success)':'var(--rose)')+'">'+(up?'\u2191':'\u2193')+' '+Math.abs(pct).toFixed(0)+'%</span>';
       }
 
       // ── Main summary cards (overall provider only) ──────────────────────
@@ -2000,7 +2001,7 @@ ${assets.csp}
           repoTbody.innerHTML = rd.items.map(function(item) {
             var pct = rd.totalCost > 0 ? Math.round((item.cost/rd.totalCost)*100) : 0;
             return '<tr><td class="data-text">'+esc(item.repo)+'</td><td class="data-text">'+fmtN(item.tokens)+'</td><td class="data-text">'+fmtC(item.cost)+'</td>'
-              +'<td style="width:100px;padding-right:12px"><div style="background:rgba(255,255,255,0.08);border-radius:2px;height:4px;overflow:hidden"><div style="background:#007AFF;width:'+pct+'%;height:100%"></div></div><span style="font-size:0.75em;color:var(--text-secondary)">'+pct+'%</span></td></tr>';
+              +'<td style="width:100px;padding-right:12px"><div style="background:rgba(var(--fg-rgb),0.08);border-radius:2px;height:4px;overflow:hidden"><div style="background:var(--primary);width:'+pct+'%;height:100%"></div></div><span style="font-size:0.75em;color:var(--text-secondary)">'+pct+'%</span></td></tr>';
           }).join('');
         }
       }
@@ -2012,7 +2013,7 @@ ${assets.csp}
         var label = PERIOD_LABELS[period] || period;
         var h = di.hoursSaved || 0;
         var hStr = h < 1 ? Math.round(h * 60) + 'min' : h.toFixed(1) + 'h';
-        var roiColor = di.roiMult >= 10 ? 'var(--stage-4)' : di.roiMult >= 3 ? '#f9e2af' : 'var(--stage-1)';
+        var roiColor = di.roiMult >= 10 ? 'var(--stage-4)' : di.roiMult >= 3 ? 'var(--warning)' : 'var(--stage-1)';
         var titleEl = document.getElementById('devImpactTitle');
         var diHours = document.getElementById('diHours');
         var diValue = document.getElementById('diValue');
@@ -2070,7 +2071,7 @@ ${assets.csp}
             + '<td style="color:var(--text-secondary);width:32px">' + (i+1) + '</td>'
             + '<td><strong>' + esc(server) + '</strong></td>'
             + '<td class="data-text" style="text-align:right">' + count.toLocaleString() + '</td>'
-            + '<td style="width:100px;padding-right:12px"><div style="background:rgba(255,255,255,0.08);border-radius:2px;height:4px;overflow:hidden"><div style="background:#39FF14;width:'+pct+'%;height:100%"></div></div></td>'
+            + '<td style="width:100px;padding-right:12px"><div style="background:rgba(var(--fg-rgb),0.08);border-radius:2px;height:4px;overflow:hidden"><div style="background:var(--success);width:'+pct+'%;height:100%"></div></div></td>'
             + '</tr>';
         }).join('');
       }
@@ -2148,9 +2149,9 @@ ${assets.csp}
           var target = tab.getAttribute('data-tab');
           document.querySelectorAll('.help-tab').forEach(function(t) {
             var active = t.getAttribute('data-tab') === target;
-            t.style.background = active ? 'rgba(0,122,255,0.15)' : 'rgba(255,255,255,0.04)';
-            t.style.borderColor = active ? 'rgba(0,122,255,0.4)' : 'rgba(255,255,255,0.1)';
-            t.style.color = active ? '#6db3ff' : '#8a8fa8';
+            t.style.background = active ? 'rgba(var(--primary-rgb),0.15)' : 'rgba(var(--fg-rgb),0.04)';
+            t.style.borderColor = active ? 'rgba(var(--primary-rgb),0.4)' : 'rgba(var(--fg-rgb),0.1)';
+            t.style.color = active ? 'var(--primary-soft)' : 'var(--text-muted)';
           });
           document.querySelectorAll('.help-pane').forEach(function(pane) {
             pane.style.display = pane.id === 'help-tab-' + target ? 'block' : 'none';
@@ -2186,7 +2187,7 @@ ${assets.csp}
         labelEl.style.cssText = 'font-size:11px;color:var(--text-secondary);min-width:110px;flex-shrink:0;';
         labelEl.textContent = label;
         var codeEl = document.createElement('code');
-        codeEl.style.cssText = 'flex:1;font-size:12px;color:#e5e2e1;background:rgba(255,255,255,0.06);padding:3px 8px;border-radius:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;';
+        codeEl.style.cssText = 'flex:1;font-size:12px;color:var(--text-primary);background:rgba(var(--fg-rgb),0.06);padding:3px 8px;border-radius:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;';
         codeEl.textContent = url;
         var copyBtn = document.createElement('button');
         copyBtn.style.cssText = 'flex-shrink:0;padding:3px 9px;border-radius:4px;border:1px solid var(--border);background:var(--bg-surface);color:var(--text-secondary);cursor:pointer;font-size:11px;';
@@ -2231,7 +2232,7 @@ ${assets.csp}
         }
 
         if (msg.type === 'sharingError') {
-          shareUrlRows.innerHTML = '<span style="font-size:12px;color:#ff8a8a;">⚠ ' + esc(msg.error || 'Unknown error') + '</span>';
+          shareUrlRows.innerHTML = '<span style="font-size:12px;color:var(--rose-soft);">⚠ ' + esc(msg.error || 'Unknown error') + '</span>';
           if (qrBtn) { qrBtn.style.display = 'none'; }
           sharePanel.style.display = 'block';
         }

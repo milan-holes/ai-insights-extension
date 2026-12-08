@@ -18,6 +18,7 @@ import { AIStructureViewProvider } from '../webview/aiStructureView';
 import { RepoAnalysisViewProvider } from '../webview/repoAnalysisView';
 import { ClaudeAccountViewProvider } from '../webview/claudeAccountView';
 import { BenchmarkViewProvider } from '../webview/benchmarkView';
+import { configureThemes } from '../webview/designSystem';
 import { PromptHistoryStore } from '../core/promptHistory';
 import { computeUsageHealthScore } from '../core/usageHealthScore';
 import { buildHygieneReports } from '../core/repositoryHygiene';
@@ -48,8 +49,9 @@ export class DesktopViews {
     render: (panel: DesktopPanel) => void, post: (message: unknown) => void) {
     configureViewHost({ render, post, storageDir,
       command: (command, ...args) => this.command(command, ...args),
-      getConfig: () => service.getConfig(), saveConfig: config => { service.saveConfig(config); },
+      getConfig: () => service.getConfig(), saveConfig: config => { service.saveConfig(config); configureThemes(config.theme); },
     });
+    configureThemes(service.getConfig().theme);
     const properties = packageJSON.contributes.configuration.properties;
     const supported = Object.fromEntries(Object.entries(properties).filter(([key]) => workspace.getConfiguration().get(key) !== undefined));
     this.context = desktopContext(__dirname, { ...packageJSON, contributes: { configuration: { properties: supported } } });

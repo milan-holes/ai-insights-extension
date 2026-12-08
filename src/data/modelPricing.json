@@ -1,12 +1,13 @@
 {
   "metadata": {
-    "lastUpdated": "2026-10-03",
+    "lastUpdated": "2026-12-08",
     "sources": [
       { "name": "GitHub Copilot Models & Pricing", "url": "https://docs.github.com/en/copilot/reference/copilot-billing/models-and-pricing" },
       { "name": "Anthropic Claude Models Overview", "url": "https://platform.claude.com/docs/en/about-claude/models/overview" },
       { "name": "Anthropic Claude Pricing", "url": "https://platform.claude.com/docs/en/about-claude/pricing" }
     ],
-    "contextWindowNotes": "contextWindowTokens is the model's maximum input context window. Anthropic values come from the Claude models overview. OpenAI and xAI values come from the long-context tier thresholds in GitHub Copilot's models & pricing table; a base/long-context SKU pair is one model billed two ways, so both carry the same window. Models with no published window omit the field and fall back to DEFAULT_CONTEXT_WINDOW_TOKENS in src/core/contextWindow.ts."
+    "contextWindowNotes": "contextWindowTokens is the model's maximum input context window. Anthropic values come from the Claude models overview. OpenAI and xAI values come from the long-context tier thresholds in GitHub Copilot's models & pricing table; a base/long-context SKU pair is one model billed two ways, so both carry the same window. Models with no published window omit the field and fall back to DEFAULT_CONTEXT_WINDOW_TOKENS in src/core/contextWindow.ts.",
+    "longContextNotes": "longContextThresholdTokens on a base entry: a single request whose prompt (all input, including cache reads and writes) exceeds it is priced at the <key>-long-context entry. Values are the tier thresholds published in GitHub Copilot models & pricing (OpenAI, xAI) and Anthropic pricing (Haiku 5.5: 100K). gemini-3.1-pro has no published threshold in either current source and is never tiered."
   },
   "pricing": {
     "gpt-4.1": {
@@ -42,7 +43,7 @@
     "gpt-5-mini": {
       "displayName": "GPT-5 mini",
       "provider": "openai",
-      "copilotOfficial": true,
+      "copilotOfficial": false,
       "inputCostPerMillion": 0.25,
       "outputCostPerMillion": 2.00,
       "cachedInputCostPerMillion": 0.025,
@@ -82,17 +83,18 @@
     "gpt-5.4": {
       "displayName": "GPT-5.4",
       "provider": "openai",
-      "copilotOfficial": true,
+      "copilotOfficial": false,
       "inputCostPerMillion": 2.50,
       "outputCostPerMillion": 15.00,
       "cachedInputCostPerMillion": 0.25,
       "category": "Versatile",
-      "contextWindowTokens": 272000
+      "contextWindowTokens": 272000,
+      "longContextThresholdTokens": 272000
     },
     "gpt-5.4-mini": {
       "displayName": "GPT-5.4 mini",
       "provider": "openai",
-      "copilotOfficial": true,
+      "copilotOfficial": false,
       "inputCostPerMillion": 0.75,
       "outputCostPerMillion": 4.50,
       "cachedInputCostPerMillion": 0.075,
@@ -112,7 +114,7 @@
     "gpt-5.4-long-context": {
       "displayName": "GPT-5.4 (Long context)",
       "provider": "openai",
-      "copilotOfficial": true,
+      "copilotOfficial": false,
       "inputCostPerMillion": 5.00,
       "outputCostPerMillion": 22.50,
       "cachedInputCostPerMillion": 0.50,
@@ -122,17 +124,18 @@
     "gpt-5.5": {
       "displayName": "GPT-5.5",
       "provider": "openai",
-      "copilotOfficial": true,
+      "copilotOfficial": false,
       "inputCostPerMillion": 5.00,
       "outputCostPerMillion": 30.00,
       "cachedInputCostPerMillion": 0.50,
       "category": "Powerful",
-      "contextWindowTokens": 272000
+      "contextWindowTokens": 272000,
+      "longContextThresholdTokens": 272000
     },
     "gpt-5.5-long-context": {
       "displayName": "GPT-5.5 (Long context)",
       "provider": "openai",
-      "copilotOfficial": true,
+      "copilotOfficial": false,
       "inputCostPerMillion": 10.00,
       "outputCostPerMillion": 45.00,
       "cachedInputCostPerMillion": 1.00,
@@ -147,7 +150,8 @@
       "outputCostPerMillion": 1.20,
       "cachedInputCostPerMillion": 0.02,
       "category": "Lightweight",
-      "contextWindowTokens": 200000
+      "contextWindowTokens": 200000,
+      "longContextThresholdTokens": 200000
     },
     "gpt-5.6-luna-long-context": {
       "displayName": "GPT-5.6 Luna (Long context)",
@@ -167,7 +171,8 @@
       "outputCostPerMillion": 20.00,
       "cachedInputCostPerMillion": 0.40,
       "category": "Powerful",
-      "contextWindowTokens": 272000
+      "contextWindowTokens": 272000,
+      "longContextThresholdTokens": 272000
     },
     "gpt-5.6-sol-long-context": {
       "displayName": "GPT-5.6 Sol (Long context)",
@@ -182,17 +187,18 @@
     "gpt-5.6-terra": {
       "displayName": "GPT-5.6 Terra",
       "provider": "openai",
-      "copilotOfficial": true,
+      "copilotOfficial": false,
       "inputCostPerMillion": 2.00,
       "outputCostPerMillion": 12.00,
       "cachedInputCostPerMillion": 0.20,
       "category": "Versatile",
-      "contextWindowTokens": 272000
+      "contextWindowTokens": 272000,
+      "longContextThresholdTokens": 272000
     },
     "gpt-5.6-terra-long-context": {
       "displayName": "GPT-5.6 Terra (Long context)",
       "provider": "openai",
-      "copilotOfficial": true,
+      "copilotOfficial": false,
       "inputCostPerMillion": 4.00,
       "outputCostPerMillion": 18.00,
       "cachedInputCostPerMillion": 0.40,
@@ -207,7 +213,8 @@
       "outputCostPerMillion": 0.50,
       "cachedInputCostPerMillion": 0.01,
       "category": "Lightweight",
-      "contextWindowTokens": 272000
+      "contextWindowTokens": 272000,
+      "longContextThresholdTokens": 272000
     },
     "gpt-6-luna-long-context": {
       "displayName": "GPT-6 Luna (Long context)",
@@ -227,7 +234,8 @@
       "outputCostPerMillion": 10.00,
       "cachedInputCostPerMillion": 0.20,
       "category": "Powerful",
-      "contextWindowTokens": 272000
+      "contextWindowTokens": 272000,
+      "longContextThresholdTokens": 272000
     },
     "gpt-6-sol-long-context": {
       "displayName": "GPT-6 Sol (Long context)",
@@ -247,7 +255,8 @@
       "outputCostPerMillion": 10.00,
       "cachedInputCostPerMillion": 0.10,
       "category": "Powerful",
-      "contextWindowTokens": 272000
+      "contextWindowTokens": 272000,
+      "longContextThresholdTokens": 272000
     },
     "gpt-6.1-sol-long-context": {
       "displayName": "GPT-6.1 Sol (Long context)",
@@ -267,7 +276,8 @@
       "outputCostPerMillion": 50.00,
       "cachedInputCostPerMillion": 1.00,
       "category": "Powerful",
-      "contextWindowTokens": 272000
+      "contextWindowTokens": 272000,
+      "longContextThresholdTokens": 272000
     },
     "gpt-6-astra-long-context": {
       "displayName": "GPT-6 Astra (Long context)",
@@ -276,6 +286,69 @@
       "inputCostPerMillion": 20.00,
       "outputCostPerMillion": 75.00,
       "cachedInputCostPerMillion": 2.00,
+      "category": "Powerful",
+      "contextWindowTokens": 272000
+    },
+    "gpt-6.1-terra": {
+      "displayName": "GPT-6.1 Terra",
+      "provider": "openai",
+      "copilotOfficial": true,
+      "inputCostPerMillion": 1.00,
+      "outputCostPerMillion": 5.00,
+      "cachedInputCostPerMillion": 0.05,
+      "category": "Versatile",
+      "contextWindowTokens": 272000,
+      "longContextThresholdTokens": 272000
+    },
+    "gpt-6.1-terra-long-context": {
+      "displayName": "GPT-6.1 Terra (Long context)",
+      "provider": "openai",
+      "copilotOfficial": true,
+      "inputCostPerMillion": 2.00,
+      "outputCostPerMillion": 7.50,
+      "cachedInputCostPerMillion": 0.10,
+      "category": "Versatile",
+      "contextWindowTokens": 272000
+    },
+    "gpt-6.2-sol": {
+      "displayName": "GPT-6.2 Sol",
+      "provider": "openai",
+      "copilotOfficial": true,
+      "inputCostPerMillion": 2.00,
+      "outputCostPerMillion": 10.00,
+      "cachedInputCostPerMillion": 0.10,
+      "category": "Powerful",
+      "contextWindowTokens": 272000,
+      "longContextThresholdTokens": 272000
+    },
+    "gpt-6.2-sol-long-context": {
+      "displayName": "GPT-6.2 Sol (Long context)",
+      "provider": "openai",
+      "copilotOfficial": true,
+      "inputCostPerMillion": 4.00,
+      "outputCostPerMillion": 15.00,
+      "cachedInputCostPerMillion": 0.20,
+      "category": "Powerful",
+      "contextWindowTokens": 272000
+    },
+    "gpt-6.2-astra": {
+      "displayName": "GPT-6.2 Astra",
+      "provider": "openai",
+      "copilotOfficial": true,
+      "inputCostPerMillion": 8.00,
+      "outputCostPerMillion": 40.00,
+      "cachedInputCostPerMillion": 0.40,
+      "category": "Powerful",
+      "contextWindowTokens": 272000,
+      "longContextThresholdTokens": 272000
+    },
+    "gpt-6.2-astra-long-context": {
+      "displayName": "GPT-6.2 Astra (Long context)",
+      "provider": "openai",
+      "copilotOfficial": true,
+      "inputCostPerMillion": 16.00,
+      "outputCostPerMillion": 60.00,
+      "cachedInputCostPerMillion": 0.80,
       "category": "Powerful",
       "contextWindowTokens": 272000
     },
@@ -362,7 +435,7 @@
       "copilotOfficial": true,
       "inputCostPerMillion": 2.00,
       "outputCostPerMillion": 10.00,
-      "cachedInputCostPerMillion": 0.20,
+      "cachedInputCostPerMillion": 0.10,
       "cacheCreationCostPerMillion": 2.50,
       "category": "Versatile",
       "contextWindowTokens": 1000000
@@ -436,7 +509,7 @@
     "claude-opus-5": {
       "displayName": "Claude Opus 5",
       "provider": "anthropic",
-      "copilotOfficial": true,
+      "copilotOfficial": false,
       "inputCostPerMillion": 5.00,
       "outputCostPerMillion": 25.00,
       "cachedInputCostPerMillion": 0.50,
@@ -513,11 +586,100 @@
     "claude-opus-4.8-fast": {
       "displayName": "Claude Opus 4.8 (Fast mode)",
       "provider": "anthropic",
-      "copilotOfficial": true,
+      "copilotOfficial": false,
       "inputCostPerMillion": 10.00,
       "outputCostPerMillion": 50.00,
       "cachedInputCostPerMillion": 1.00,
       "cacheCreationCostPerMillion": 12.50,
+      "category": "Powerful",
+      "contextWindowTokens": 1000000
+    },
+    "claude-haiku-5.5": {
+      "displayName": "Claude Haiku 5.5",
+      "provider": "anthropic",
+      "copilotOfficial": true,
+      "inputCostPerMillion": 0.10,
+      "outputCostPerMillion": 0.50,
+      "cachedInputCostPerMillion": 0.01,
+      "cacheCreationCostPerMillion": 0.125,
+      "category": "Lightweight",
+      "contextWindowTokens": 1000000,
+      "longContextThresholdTokens": 100000
+    },
+    "claude-haiku-5.5-long-context": {
+      "displayName": "Claude Haiku 5.5 (Long context, >100K prompt)",
+      "provider": "anthropic",
+      "copilotOfficial": true,
+      "inputCostPerMillion": 0.50,
+      "outputCostPerMillion": 2.50,
+      "cachedInputCostPerMillion": 0.05,
+      "cacheCreationCostPerMillion": 0.625,
+      "category": "Lightweight",
+      "contextWindowTokens": 1000000
+    },
+    "claude-opus-4.1": {
+      "displayName": "Claude Opus 4.1",
+      "provider": "anthropic",
+      "copilotOfficial": false,
+      "inputCostPerMillion": 15.00,
+      "outputCostPerMillion": 75.00,
+      "cachedInputCostPerMillion": 1.50,
+      "cacheCreationCostPerMillion": 18.75,
+      "category": "Legacy",
+      "contextWindowTokens": 200000
+    },
+    "claude-opus-4": {
+      "displayName": "Claude Opus 4",
+      "provider": "anthropic",
+      "copilotOfficial": false,
+      "inputCostPerMillion": 15.00,
+      "outputCostPerMillion": 75.00,
+      "cachedInputCostPerMillion": 1.50,
+      "cacheCreationCostPerMillion": 18.75,
+      "category": "Legacy",
+      "contextWindowTokens": 200000
+    },
+    "claude-fable-5.2": {
+      "displayName": "Claude Fable 5.2",
+      "provider": "anthropic",
+      "copilotOfficial": true,
+      "inputCostPerMillion": 8.00,
+      "outputCostPerMillion": 40.00,
+      "cachedInputCostPerMillion": 0.20,
+      "cacheCreationCostPerMillion": 10.00,
+      "category": "Powerful",
+      "contextWindowTokens": 1000000
+    },
+    "claude-mythos-5.2": {
+      "displayName": "Claude Mythos 5.2",
+      "provider": "anthropic",
+      "copilotOfficial": false,
+      "inputCostPerMillion": 8.00,
+      "outputCostPerMillion": 40.00,
+      "cachedInputCostPerMillion": 0.20,
+      "cacheCreationCostPerMillion": 10.00,
+      "category": "Powerful",
+      "contextWindowTokens": 1000000
+    },
+    "claude-fable-5.2-fast": {
+      "displayName": "Claude Fable 5.2 (Fast mode)",
+      "provider": "anthropic",
+      "copilotOfficial": false,
+      "inputCostPerMillion": 16.00,
+      "outputCostPerMillion": 80.00,
+      "cachedInputCostPerMillion": 0.40,
+      "cacheCreationCostPerMillion": 20.00,
+      "category": "Powerful",
+      "contextWindowTokens": 1000000
+    },
+    "claude-mythos-5.2-fast": {
+      "displayName": "Claude Mythos 5.2 (Fast mode)",
+      "provider": "anthropic",
+      "copilotOfficial": false,
+      "inputCostPerMillion": 16.00,
+      "outputCostPerMillion": 80.00,
+      "cachedInputCostPerMillion": 0.40,
+      "cacheCreationCostPerMillion": 20.00,
       "category": "Powerful",
       "contextWindowTokens": 1000000
     },
@@ -584,7 +746,7 @@
     "gemini-3.7-flash": {
       "displayName": "Gemini 3.7 Flash",
       "provider": "google",
-      "copilotOfficial": true,
+      "copilotOfficial": false,
       "inputCostPerMillion": 0.75,
       "outputCostPerMillion": 3.75,
       "cachedInputCostPerMillion": 0.075,
@@ -609,7 +771,8 @@
       "outputCostPerMillion": 6.00,
       "cachedInputCostPerMillion": 0.50,
       "category": "Versatile",
-      "contextWindowTokens": 200000
+      "contextWindowTokens": 200000,
+      "longContextThresholdTokens": 200000
     },
     "grok-4.5-long-context": {
       "displayName": "Grok 4.5 (Long context)",
@@ -629,7 +792,8 @@
       "outputCostPerMillion": 6.00,
       "cachedInputCostPerMillion": 0.50,
       "category": "Versatile",
-      "contextWindowTokens": 200000
+      "contextWindowTokens": 200000,
+      "longContextThresholdTokens": 200000
     },
     "grok-4.6-long-context": {
       "displayName": "Grok 4.6 (Long context)",
@@ -649,7 +813,8 @@
       "outputCostPerMillion": 6.00,
       "cachedInputCostPerMillion": 0.50,
       "category": "Versatile",
-      "contextWindowTokens": 200000
+      "contextWindowTokens": 200000,
+      "longContextThresholdTokens": 200000
     },
     "grok-4.7-long-context": {
       "displayName": "Grok 4.7 (Long context)",
@@ -698,6 +863,24 @@
       "cachedInputCostPerMillion": 0.02,
       "category": "Lightweight"
     },
+    "mai-code-2": {
+      "displayName": "MAI Code 2",
+      "provider": "microsoft",
+      "copilotOfficial": true,
+      "inputCostPerMillion": 0.50,
+      "outputCostPerMillion": 2.50,
+      "cachedInputCostPerMillion": 0.025,
+      "category": "Powerful"
+    },
+    "mai-code-2-flash": {
+      "displayName": "MAI Code 2 Flash",
+      "provider": "microsoft",
+      "copilotOfficial": true,
+      "inputCostPerMillion": 0.05,
+      "outputCostPerMillion": 0.25,
+      "cachedInputCostPerMillion": 0.005,
+      "category": "Lightweight"
+    },
     "kimi-k3": {
       "displayName": "Kimi K3",
       "provider": "moonshot",
@@ -715,6 +898,42 @@
       "outputCostPerMillion": 10.00,
       "cachedInputCostPerMillion": 0.125,
       "category": "Powerful"
+    },
+    "gemini-4-argon": {
+      "displayName": "Gemini 4 Argon",
+      "provider": "google",
+      "copilotOfficial": true,
+      "inputCostPerMillion": 4.00,
+      "outputCostPerMillion": 20.00,
+      "cachedInputCostPerMillion": 0.20,
+      "category": "Powerful"
+    },
+    "gemini-4-carbon": {
+      "displayName": "Gemini 4 Carbon",
+      "provider": "google",
+      "copilotOfficial": true,
+      "inputCostPerMillion": 4.00,
+      "outputCostPerMillion": 20.00,
+      "cachedInputCostPerMillion": 0.20,
+      "category": "Powerful"
+    },
+    "gemini-4-hydrogen": {
+      "displayName": "Gemini 4 Hydrogen",
+      "provider": "google",
+      "copilotOfficial": true,
+      "inputCostPerMillion": 1.50,
+      "outputCostPerMillion": 7.50,
+      "cachedInputCostPerMillion": 0.075,
+      "category": "Versatile"
+    },
+    "gemini-4-neon": {
+      "displayName": "Gemini 4 Neon",
+      "provider": "google",
+      "copilotOfficial": true,
+      "inputCostPerMillion": 3.00,
+      "outputCostPerMillion": 15.00,
+      "cachedInputCostPerMillion": 0.15,
+      "category": "Versatile"
     }
   }
 }

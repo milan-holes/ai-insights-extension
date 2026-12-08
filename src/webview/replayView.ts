@@ -1,6 +1,6 @@
 import * as vscode from 'vscode';
 import { Session } from '../types';
-import { calculateCost } from '../core/costEstimation';
+import { resolveInteractionCost } from '../core/costEstimation';
 import { resolveSessionContextWindow } from '../core/contextWindow';
 import { navCss, navTopbarHtml, navJs, NAV_COMMANDS, webviewAssets, WebviewAssets } from './navShared';
 import { designTokensCss, baseResetCss } from './designSystem';
@@ -115,7 +115,7 @@ export class ReplayViewProvider {
       compactionTrigger: i.compactionTrigger || '',
       preCompactionTokens: i.preCompactionTokens || 0,
       postCompactionTokens: i.postCompactionTokens || 0,
-      costUsd: calculateCost(i.model, i.inputTokens, i.outputTokens, i.cacheReadTokens, i.cacheWriteTokens),
+      costUsd: resolveInteractionCost(session.provider, i).usd,
       webSearchRequests: i.webSearchRequests || 0,
     }));
 
@@ -156,7 +156,7 @@ ${baseResetCss()}
 ${navCss()}
 .replay-header{padding:14px 32px 0;display:flex;align-items:center;gap:14px;}
 .back-btn{background:transparent;border:1px solid var(--border);border-radius:7px;padding:5px 12px;color:var(--text-secondary);cursor:pointer;font-size:12px;font-family:var(--font-primary);transition:all .15s;}
-.back-btn:hover{border-color:rgba(255,255,255,.18);color:var(--text-primary);}
+.back-btn:hover{border-color:rgba(var(--fg-rgb),.18);color:var(--text-primary);}
 .rh-title{font-size:15px;font-weight:600;color:var(--text-primary);line-height:1.3;}
 .rh-sub{font-size:12px;color:var(--text-secondary);margin-top:3px;display:flex;align-items:center;gap:7px;flex-wrap:wrap;}
 .prov-badge{display:inline-flex;align-items:center;gap:4px;font-size:11px;background:var(--bg-surface);border:1px solid var(--border);border-radius:6px;padding:2px 8px;color:var(--text-secondary);}
@@ -168,10 +168,10 @@ ${navCss()}
 .replay-panel{background:var(--bg-surface);border:1px solid var(--border);border-radius:12px;padding:18px 20px;margin-bottom:14px;}
 .transport-row{display:flex;align-items:center;gap:8px;margin-bottom:14px;flex-wrap:wrap;}
 .tbtn{background:var(--bg-surface-high);border:1px solid var(--border);border-radius:8px;width:34px;height:34px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;color:var(--text-secondary);font-size:14px;transition:all .15s;flex-shrink:0;user-select:none;font-family:var(--font-primary);}
-.tbtn:hover:not([disabled]){border-color:rgba(255,255,255,.2);color:var(--text-primary);}
+.tbtn:hover:not([disabled]){border-color:rgba(var(--fg-rgb),.2);color:var(--text-primary);}
 .tbtn[disabled]{opacity:.3;cursor:not-allowed;}
-.tbtn-play{background:var(--primary)!important;border-color:var(--primary)!important;color:#fff!important;width:42px!important;height:42px!important;font-size:18px!important;}
-.tbtn-play:hover:not([disabled]){background:#005ecc!important;}
+.tbtn-play{background:var(--primary)!important;border-color:var(--primary)!important;color:var(--on-primary)!important;width:42px!important;height:42px!important;font-size:18px!important;}
+.tbtn-play:hover:not([disabled]){background:var(--primary-hover)!important;}
 .speed-wrap{position:relative;display:inline-flex;align-items:center;}
 .speed-wrap::after{content:'▾';position:absolute;right:8px;color:var(--text-secondary);pointer-events:none;font-size:10px;}
 .speed-sel{background:var(--bg-surface-high);border:1px solid var(--border);border-radius:8px;padding:0 28px 0 10px;height:34px;color:var(--text-primary);font-family:var(--font-data);font-size:12px;cursor:pointer;outline:none;-webkit-appearance:none;appearance:none;}
@@ -187,7 +187,7 @@ ${navCss()}
 .tc-normal{background:var(--primary);}
 .tc-compact{background:var(--stage-2);}
 .tb-past{opacity:.3;}
-.tb-current{opacity:1!important;box-shadow:0 0 0 1.5px #fff,0 0 7px var(--stage-4);z-index:2;}
+.tb-current{opacity:1!important;box-shadow:0 0 0 1.5px var(--on-primary),0 0 7px var(--stage-4);z-index:2;}
 .tb-future{opacity:.1;}
 .tl-cursor{position:absolute;top:2px;bottom:2px;width:2px;background:var(--stage-4);border-radius:1px;pointer-events:none;box-shadow:0 0 6px var(--stage-4);transition:left .25s ease;}
 .ctx-sec{margin-bottom:14px;}
@@ -203,25 +203,25 @@ ${navCss()}
 .detail-grid{display:grid;grid-template-columns:260px 1fr;gap:12px;margin-top:14px;}
 .dc{background:var(--bg-surface);border:1px solid var(--border);border-radius:10px;padding:14px 16px;}
 .dc-hdr{font-size:10px;font-weight:700;letter-spacing:.9px;text-transform:uppercase;color:var(--text-secondary);margin-bottom:12px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;}
-.tok-r{display:flex;align-items:center;justify-content:space-between;padding:4.5px 0;border-bottom:1px solid rgba(255,255,255,.04);}
+.tok-r{display:flex;align-items:center;justify-content:space-between;padding:4.5px 0;border-bottom:1px solid rgba(var(--fg-rgb),.04);}
 .tok-r:last-of-type{border-bottom:none;}
 .tok-lbl{font-size:12px;color:var(--text-secondary);display:flex;align-items:center;gap:5px;}
 .tok-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0;}
 .tok-val{font-family:var(--font-data);font-size:12.5px;color:var(--text-primary);}
 .tok-bar-row{display:flex;height:6px;border-radius:3px;overflow:hidden;gap:1px;margin:10px 0;}
 .tok-seg{border-radius:2px;transition:flex .35s ease;min-width:1px;}
-.cost-row{border-top:1px solid rgba(255,255,255,.08);margin-top:8px;padding-top:8px;display:flex;justify-content:space-between;align-items:center;}
+.cost-row{border-top:1px solid rgba(var(--fg-rgb),.08);margin-top:8px;padding-top:8px;display:flex;justify-content:space-between;align-items:center;}
 .cost-lbl{font-size:12px;color:var(--text-secondary);font-weight:600;}
 .cost-val{font-family:var(--font-data);font-size:14px;color:var(--stage-4);font-weight:700;}
-.act-r{display:flex;align-items:flex-start;gap:7px;padding:4.5px 0;border-bottom:1px solid rgba(255,255,255,.04);font-size:12px;}
+.act-r{display:flex;align-items:flex-start;gap:7px;padding:4.5px 0;border-bottom:1px solid rgba(var(--fg-rgb),.04);font-size:12px;}
 .act-r:last-child{border-bottom:none;}
 .act-ico{flex-shrink:0;width:18px;text-align:center;color:var(--text-secondary);margin-top:1px;}
 .act-lbl{color:var(--text-secondary);white-space:nowrap;flex-shrink:0;min-width:56px;}
 .act-val{font-family:var(--font-data);font-size:11px;color:var(--text-primary);word-break:break-all;}
 .act-none{color:var(--text-secondary);font-style:italic;font-size:12px;padding:6px 0;}
 .model-tag{display:inline-block;background:var(--bg-surface-high);border:1px solid var(--border);border-radius:6px;padding:2px 8px;font-family:var(--font-data);font-size:10.5px;color:var(--text-secondary);}
-.compact-tag{display:inline-block;background:rgba(250,179,135,.12);border:1px solid rgba(250,179,135,.3);border-radius:6px;padding:2px 8px;font-size:10.5px;color:var(--stage-2);}
-.compact-banner{background:rgba(250,179,135,.07);border:1px solid rgba(250,179,135,.25);border-radius:8px;padding:10px 14px;display:flex;align-items:center;gap:10px;color:var(--stage-2);font-size:12.5px;margin-top:10px;}
+.compact-tag{display:inline-block;background:rgba(var(--stage-2-rgb),.12);border:1px solid rgba(var(--stage-2-rgb),.3);border-radius:6px;padding:2px 8px;font-size:10.5px;color:var(--stage-2);}
+.compact-banner{background:rgba(var(--stage-2-rgb),.07);border:1px solid rgba(var(--stage-2-rgb),.25);border-radius:8px;padding:10px 14px;display:flex;align-items:center;gap:10px;color:var(--stage-2);font-size:12.5px;margin-top:10px;}
 .prompt-sec{margin-top:10px;}
 .prompt-preview{background:var(--bg-surface-high);border-radius:8px;border:1px solid var(--border);padding:10px 13px;font-size:12px;color:var(--text-secondary);line-height:1.6;font-style:italic;}
 .kbd-hint{font-size:10px;color:var(--text-secondary);margin-left:auto;opacity:.6;}
@@ -423,11 +423,11 @@ ${turns.length === 0 ? `<div class="empty-state">No interactions recorded for th
     var barHtml = '';
     if(totTok > 0){
       var segs = [
-        {v:t.cacheReadTokens,  c:'rgba(57,255,20,.55)'},
-        {v:t.cacheWriteTokens, c:'rgba(57,255,20,.28)'},
+        {v:t.cacheReadTokens,  c:'rgba(var(--success-rgb),.55)'},
+        {v:t.cacheWriteTokens, c:'rgba(var(--success-rgb),.28)'},
         {v:t.inputTokens,      c:'var(--primary)'},
         {v:t.outputTokens,     c:'var(--stage-3)'},
-        {v:t.thinkingTokens,   c:'rgba(139,92,246,.75)'},
+        {v:t.thinkingTokens,   c:'rgba(var(--violet-rgb),.75)'},
       ].filter(function(s){return s.v>0;});
       barHtml = '<div class="tok-bar-row">' + segs.map(function(s){
         return '<div class="tok-seg" style="flex:'+(s.v/totTok).toFixed(4)+';background:'+s.c+'"></div>';
@@ -436,9 +436,9 @@ ${turns.length === 0 ? `<div class="empty-state">No interactions recorded for th
     var tokHtml = barHtml +
       '<div class="tok-r"><span class="tok-lbl"><span class="tok-dot" style="background:var(--primary)"></span>Input</span><span class="tok-val">'+fmtN(t.inputTokens)+'</span></div>'+
       '<div class="tok-r"><span class="tok-lbl"><span class="tok-dot" style="background:var(--stage-3)"></span>Output</span><span class="tok-val">'+fmtN(t.outputTokens)+'</span></div>'+
-      (t.thinkingTokens>0 ? '<div class="tok-r"><span class="tok-lbl"><span class="tok-dot" style="background:rgba(139,92,246,.8)"></span>Thinking</span><span class="tok-val">'+fmtN(t.thinkingTokens)+'</span></div>' : '')+
-      (t.cacheReadTokens>0 ? '<div class="tok-r"><span class="tok-lbl"><span class="tok-dot" style="background:rgba(57,255,20,.55)"></span>Cache Read'+(t.cacheTokensEstimated?' <span style="opacity:.7" title="Calculated estimate, not measured by GitHub Copilot">(calc.)</span>':'')+'</span><span class="tok-val">'+fmtN(t.cacheReadTokens)+'</span></div>' : '')+
-      (t.cacheWriteTokens>0 ? '<div class="tok-r"><span class="tok-lbl"><span class="tok-dot" style="background:rgba(57,255,20,.28)"></span>Cache Write'+(t.cacheTokensEstimated?' <span style="opacity:.7" title="Calculated estimate, not measured by GitHub Copilot">(calc.)</span>':'')+'</span><span class="tok-val">'+fmtN(t.cacheWriteTokens)+'</span></div>' : '')+
+      (t.thinkingTokens>0 ? '<div class="tok-r"><span class="tok-lbl"><span class="tok-dot" style="background:rgba(var(--violet-rgb),.8)"></span>Thinking</span><span class="tok-val">'+fmtN(t.thinkingTokens)+'</span></div>' : '')+
+      (t.cacheReadTokens>0 ? '<div class="tok-r"><span class="tok-lbl"><span class="tok-dot" style="background:rgba(var(--success-rgb),.55)"></span>Cache Read'+(t.cacheTokensEstimated?' <span style="opacity:.7" title="Calculated estimate, not measured by GitHub Copilot">(calc.)</span>':'')+'</span><span class="tok-val">'+fmtN(t.cacheReadTokens)+'</span></div>' : '')+
+      (t.cacheWriteTokens>0 ? '<div class="tok-r"><span class="tok-lbl"><span class="tok-dot" style="background:rgba(var(--success-rgb),.28)"></span>Cache Write'+(t.cacheTokensEstimated?' <span style="opacity:.7" title="Calculated estimate, not measured by GitHub Copilot">(calc.)</span>':'')+'</span><span class="tok-val">'+fmtN(t.cacheWriteTokens)+'</span></div>' : '')+
       '<div class="tok-r"><span class="tok-lbl">Eff. Context</span><span class="tok-val">'+fmtN(t.effectiveContextTokens)+'</span></div>'+
       '<div class="cost-row"><span class="cost-lbl">Turn Cost</span><span class="cost-val">'+fmtC(t.costUsd)+'</span></div>';
     document.getElementById('tok-content').innerHTML = tokHtml;

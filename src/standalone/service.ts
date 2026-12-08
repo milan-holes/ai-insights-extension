@@ -11,6 +11,7 @@ import { JetBrainsAIProvider } from '../providers/jetbrainsAI';
 import { VisualStudioProvider } from '../providers/visualStudio';
 import { BaseProvider } from '../providers/base';
 import { AggregatedMetrics, ProviderId, Session } from '../types';
+import { observeBilledRequests } from '../core/costEstimation';
 import {
   aggregationConfig,
   loadStandaloneConfig,
@@ -99,6 +100,8 @@ export class StandaloneInsightsService {
         if (!this.cacheManager.needsUpdate(file, stats.mtimeMs)) {
           const cached = this.cacheManager.get(file);
           if (cached) {
+            // Cache hits skip the debug log, so replay its billed requests here.
+            observeBilledRequests(cached.billedRequests);
             if (cached.provider === 'copilot') { liveCopilotIds.add(cached.id); }
             if (isSessionRecent(cached, cutoff)) { sessions.push(cached); }
           }
@@ -128,6 +131,7 @@ export class StandaloneInsightsService {
 
     for (const snap of this.snapshotStore.loadAll()) {
       if (!liveCopilotIds.has(snap.id) && isSessionRecent(snap, cutoff)) {
+        observeBilledRequests(snap.billedRequests);
         sessions.push(snap);
       }
     }

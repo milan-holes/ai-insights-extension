@@ -84,6 +84,45 @@ export interface Interaction {
    * logged before the field existed.
    */
   billedCostUsd?: number;
+  /**
+   * The part of `cacheWriteTokens` written with a 1-hour TTL, billed at 2x input instead
+   * of the 5-minute 1.25x. Claude Code only (`usage.cache_creation.ephemeral_1h_input_tokens`).
+   */
+  cacheWrite1hTokens?: number;
+  /** The request ran in fast mode (`usage.speed === 'fast'`). Claude Code only. */
+  fastMode?: boolean;
+  /**
+   * The token counts describe exactly one API request, so the vendor's per-request
+   * long-context tier applies. Set by providers whose turns can otherwise span several
+   * requests (Copilot), where it is known per turn. Claude Code and Codex are always
+   * single-request and need not set it.
+   */
+  singleRequest?: boolean;
+  /**
+   * Per-request tokens when a turn spans several requests and has no complete billed
+   * figure: the turn's totals are exactly their sum, and each is priced (and tiered) on
+   * its own. Copilot debug-log turns only.
+   */
+  requests?: InteractionRequest[];
+}
+
+/** One API request inside a multi-request turn. See `Interaction.requests`. */
+export interface InteractionRequest {
+  inputTokens: number;
+  outputTokens: number;
+  cacheReadTokens: number;
+}
+
+/**
+ * One request GitHub billed, as read from a Copilot debug log: the raw tokens and the
+ * billed USD. Kept raw so the calibration can be recomputed against current prices.
+ */
+export interface BilledRequestSample {
+  model: string;
+  inputTokens: number;
+  outputTokens: number;
+  cachedTokens: number;
+  billedUsd: number;
 }
 
 /** A normalized session from any provider */
@@ -152,6 +191,12 @@ export interface Session {
    * from the live-API quota in copilotQuota/claudeQuota: this needs no network call.
    */
   rateLimits?: SessionRateLimits;
+  /**
+   * Billed requests from this session's Copilot debug log. Stored with the session so the
+   * billing calibration can be rebuilt from the parse cache and snapshots, which never
+   * re-read the debug log. See `observeBilledRequests()`.
+   */
+  billedRequests?: BilledRequestSample[];
 }
 
 /**

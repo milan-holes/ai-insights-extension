@@ -7,7 +7,7 @@ import * as path from 'path';
 import * as os from 'os';
 import { BaseProvider } from './base';
 import { Session, Interaction, SessionRateLimits, SessionRateLimitWindow } from '../types';
-import { calculateCost } from '../core/costEstimation';
+import { resolveInteractionCost } from '../core/costEstimation';
 import { extractContextRefs } from '../core/contextReferences';
 
 type TokenUsage = {
@@ -91,6 +91,14 @@ export class CodexProvider extends BaseProvider {
             model = entry.payload?.model || entry.payload?.model_slug || model;
             // Extract title from common session meta fields
             title = entry.payload?.task || entry.payload?.title || entry.payload?.name || entry.payload?.prompt || title;
+            continue;
+          }
+
+          // The model is recorded per turn, not in session_meta: a session can switch
+          // models (or run the auto-reviewer) mid-way. Without this every request was
+          // labelled 'codex' and priced at the generic fallback rate.
+          if (entry.type === 'turn_context') {
+            model = entry.payload?.model || model;
             continue;
           }
 
@@ -181,8 +189,8 @@ export class CodexProvider extends BaseProvider {
       const totalInputTokens = interactions.reduce((s, i) => s + i.inputTokens, 0);
       const totalOutputTokens = interactions.reduce((s, i) => s + i.outputTokens, 0);
       const totalCacheReadTokens = interactions.reduce((s, i) => s + i.cacheReadTokens, 0);
-      const primaryModel = interactions[interactions.length - 1]?.model || 'gpt-5.3-codex';
-      const estimatedCostUsd = calculateCost(primaryModel, totalInputTokens, totalOutputTokens, totalCacheReadTokens, 0);
+      // Per request, so a long prompt's tier applies to that request only.
+      const estimatedCostUsd = interactions.reduce((s, i) => s + resolveInteractionCost('codex', i).usd, 0);
 
       return {
         id,

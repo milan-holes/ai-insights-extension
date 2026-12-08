@@ -29,6 +29,8 @@ const PROVIDER_LABELS: Record<string, string> = {
   google: 'Google',
   xai: 'xAI',
   moonshot: 'Moonshot AI',
+  microsoft: 'Microsoft',
+  github: 'GitHub',
 };
 
 const PLAN_LABELS: Record<string, string> = {
@@ -105,7 +107,7 @@ export class PricingViewProvider {
     const pricing = pricingData.pricing as Record<string, ModelEntry>;
     const lastUpdated = pricingData.metadata.lastUpdated;
 
-    const providerOrder = ['openai', 'anthropic', 'google', 'xai', 'moonshot'];
+    const providerOrder = ['openai', 'anthropic', 'google', 'xai', 'moonshot', 'microsoft', 'github'];
     const byProvider: Record<string, Array<[string, ModelEntry]>> = {};
     for (const [id, model] of Object.entries(pricing)) {
       if (!byProvider[model.provider]) { byProvider[model.provider] = []; }
@@ -176,10 +178,10 @@ export class PricingViewProvider {
       const fmtCost2 = (n: number) => '$' + n.toFixed(2);
       const fmtCredits = (usd: number) => (usd / 0.01).toFixed(2);
       const fmtDiff = (current: number, previous: number): string => {
-        if (previous === 0) { return current > 0 ? '<span style="color:#39FF14;font-size:0.75em;font-weight:600">new ↑</span>' : ''; }
+        if (previous === 0) { return current > 0 ? '<span style="color:var(--success);font-size:0.75em;font-weight:600">new ↑</span>' : ''; }
         const pct = ((current - previous) / previous) * 100;
         const up = pct >= 0;
-        return `<span style="color:${up ? '#39FF14' : '#FF6B6B'};font-size:0.75em;font-weight:600">${up ? '↑' : '↓'} ${Math.abs(pct).toFixed(0)}%</span>`;
+        return `<span style="color:${up ? 'var(--success)' : 'var(--rose)'};font-size:0.75em;font-weight:600">${up ? '↑' : '↓'} ${Math.abs(pct).toFixed(0)}%</span>`;
       };
 
       const copilotMonth = metrics.currentMonthByProvider.copilot;
@@ -189,7 +191,7 @@ export class PricingViewProvider {
       const copilotDebugLoggingEnabled = vscode.workspace.getConfiguration('github.copilot.chat').get<boolean>('agentDebugLog.fileLogging.enabled', false);
       const copilotHasUsage = copilotMonth.totalTokens > 0 || copilotLastMonth.totalTokens > 0;
       const enableRealCacheDataButton = (copilotChatExtensionInstalled && !copilotDebugLoggingEnabled && copilotHasUsage)
-        ? `<button class="btn-tab" data-post="enableCopilotRealCacheData" style="background:rgba(57,255,20,0.1);color:#39FF14;border:1px solid rgba(57,255,20,0.3);border-radius:6px;padding:6px 14px;margin-top:8px;cursor:pointer;">✅ Enable Real Cache Data</button>`
+        ? `<button class="btn-tab" data-post="enableCopilotRealCacheData" style="background:rgba(var(--success-rgb),0.1);color:var(--success);border:1px solid rgba(var(--success-rgb),0.3);border-radius:6px;padding:6px 14px;margin-top:8px;cursor:pointer;">✅ Enable Real Cache Data</button>`
         : '';
 
       // Budget connect widget
@@ -200,7 +202,7 @@ export class PricingViewProvider {
         const usedCredits = copilotMonth.estimatedCost / 0.01;
         const remainingCredits = Math.max(0, planBudgetCredits - usedCredits);
         const usedPct = planBudgetCredits > 0 ? Math.min(100, (usedCredits / planBudgetCredits) * 100) : 0;
-        const barColor = usedPct >= 95 ? '#ff6b6b' : usedPct >= 80 ? '#f9e2af' : '#39FF14';
+        const barColor = usedPct >= 95 ? 'var(--rose)' : usedPct >= 80 ? 'var(--warning)' : 'var(--success)';
         const hourlyRate = metrics.budget.hourlyBurnRate;
         const hoursUntilExhausted = hourlyRate > 0 && remainingCredits > 0
           ? (remainingCredits * USD_PER_AI_CREDIT) / hourlyRate
@@ -219,7 +221,7 @@ export class PricingViewProvider {
              <div style="margin-top:4px;font-size:0.78em;color:var(--text-secondary);">
                Burn: <span class="data-text" style="color:var(--text-primary);">$${(hourlyRate * 100).toFixed(4)}/hr</span>
                &nbsp;&middot;&nbsp;$${metrics.budget.dailyBurnRate.toFixed(4)}/day
-               &nbsp;&middot;&nbsp;Projected month-end: <span style="color:${metrics.budget.projectedMonthEnd > githubUser.monthlyBudgetUsd ? '#ff6b6b' : '#39FF14'};">$${metrics.budget.projectedMonthEnd.toFixed(2)}</span>
+               &nbsp;&middot;&nbsp;Projected month-end: <span style="color:${metrics.budget.projectedMonthEnd > githubUser.monthlyBudgetUsd ? 'var(--rose)' : 'var(--success)'};">$${metrics.budget.projectedMonthEnd.toFixed(2)}</span>
              </div>
              <div class="gh-credits-bar" style="margin-top:6px">
                <div class="gh-credits-bar-fill" style="width:${usedPct.toFixed(1)}%;background:${barColor}"></div>
@@ -378,7 +380,7 @@ export class PricingViewProvider {
       if (copilotQuota) {
         const plannerCfg = context.globalState.get<BudgetPlannerConfig>(BUDGET_PLANNER_KEY, DEFAULT_PLANNER_CONFIG);
         const plan = computeBudgetPlan(copilotQuota, plannerCfg.modelMultiplier, plannerCfg.reserveCredits);
-        const quotaBarColor = copilotQuota.isOverQuota ? '#f38ba8' : copilotQuota.percentRemaining < 20 ? '#f9e2af' : '#39FF14';
+        const quotaBarColor = copilotQuota.isOverQuota ? 'var(--danger)' : copilotQuota.percentRemaining < 20 ? 'var(--warning)' : 'var(--success)';
         const multiplierChip = (v: number, label: string) =>
           `<button class="gh-btn" style="${Math.abs(plannerCfg.modelMultiplier - v) < 0.001 ? 'border-color:var(--primary);color:var(--primary);' : ''}" data-multiplier="${v}">${label}</button>`;
 
@@ -506,22 +508,22 @@ ${assets.csp}
   ${navCss()}
   .cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:16px; }
   .card { background:var(--bg-surface); border:1px solid var(--border); border-radius:4px; padding:20px; transition:transform 0.2s; }
-  .card:hover { transform:translateY(-2px); box-shadow:0 4px 20px rgba(0,0,0,0.5); }
+  .card:hover { transform:translateY(-2px); box-shadow:0 4px 20px rgba(var(--shadow-rgb),0.5); }
   .card-label { font-size:0.75em; color:var(--text-secondary); text-transform:uppercase; letter-spacing:0.05em; margin-bottom:8px; font-weight:500; }
   .card-value { font-size:2em; font-weight:500; color:var(--text-primary); margin:4px 0; }
   .card-sub { font-size:0.75em; color:var(--text-secondary); }
-  .github-connect { display:flex; align-items:center; gap:12px; padding:10px 14px; border-radius:6px; font-size:0.85em; margin-bottom:12px; background:rgba(255,255,255,0.04); border:1px solid var(--border); color:var(--text-secondary); }
-  .github-connect.connected { border-color:rgba(57,255,20,0.3); background:rgba(57,255,20,0.04); color:var(--text-primary); }
+  .github-connect { display:flex; align-items:center; gap:12px; padding:10px 14px; border-radius:6px; font-size:0.85em; margin-bottom:12px; background:rgba(var(--fg-rgb),0.04); border:1px solid var(--border); color:var(--text-secondary); }
+  .github-connect.connected { border-color:rgba(var(--success-rgb),0.3); background:rgba(var(--success-rgb),0.04); color:var(--text-primary); }
   .gh-btn { padding:4px 12px; border-radius:4px; border:1px solid var(--border); background:var(--bg-surface); color:var(--text-primary); cursor:pointer; font-size:0.82em; white-space:nowrap; }
-  .gh-btn:hover { border-color:#39FF14; color:#39FF14; }
-  .gh-btn-danger:hover { border-color:#ff6b6b; color:#ff6b6b; }
-  .gh-credits-bar { height:4px; border-radius:2px; background:rgba(255,255,255,0.1); overflow:hidden; }
-  .gh-credits-bar-fill { height:100%; border-radius:2px; background:#39FF14; transition:width 0.3s; }
+  .gh-btn:hover { border-color:var(--success); color:var(--success); }
+  .gh-btn-danger:hover { border-color:var(--rose); color:var(--rose); }
+  .gh-credits-bar { height:4px; border-radius:2px; background:rgba(var(--fg-rgb),0.1); overflow:hidden; }
+  .gh-credits-bar-fill { height:100%; border-radius:2px; background:var(--success); transition:width 0.3s; }
   .alert { padding:10px 14px; border-radius:6px; font-size:0.85em; margin-bottom:10px; }
-  .alert-crit { background:rgba(255,77,77,0.1); border:1px solid rgba(255,77,77,0.35); color:#ff8a8a; }
-  .alert-info { background:rgba(0,122,255,0.07); border:1px solid rgba(0,122,255,0.25); color:#6db3ff; }
-  .alert-ok { background:rgba(249,226,175,0.07); border:1px solid rgba(249,226,175,0.25); color:#f9e2af; }
-  .info-bar { background:rgba(0,122,255,0.07); border:1px solid rgba(0,122,255,0.2); border-radius:8px; padding:14px 18px; margin-bottom:24px; display:flex; gap:32px; flex-wrap:wrap; align-items:center; }
+  .alert-crit { background:rgba(var(--red-soft-rgb),0.1); border:1px solid rgba(var(--red-soft-rgb),0.35); color:var(--rose-soft); }
+  .alert-info { background:rgba(var(--primary-rgb),0.07); border:1px solid rgba(var(--primary-rgb),0.25); color:var(--primary-soft); }
+  .alert-ok { background:rgba(var(--warning-rgb),0.07); border:1px solid rgba(var(--warning-rgb),0.25); color:var(--warning); }
+  .info-bar { background:rgba(var(--primary-rgb),0.07); border:1px solid rgba(var(--primary-rgb),0.2); border-radius:8px; padding:14px 18px; margin-bottom:24px; display:flex; gap:32px; flex-wrap:wrap; align-items:center; }
   .info-item { font-size:0.88em; color:var(--text-secondary); }
   .info-item strong { color:var(--text-primary); }
   .info-item a { color:var(--primary); text-decoration:none; }
@@ -535,24 +537,24 @@ ${assets.csp}
   td { padding:10px 12px; border-bottom:1px solid var(--border); font-size:0.88em; vertical-align:middle; }
   td.num { text-align:right; }
   tr:last-child td { border-bottom:none; }
-  tr.row-official:hover td { background:rgba(57,255,20,0.03); }
+  tr.row-official:hover td { background:rgba(var(--success-rgb),0.03); }
   tr.row-other { opacity:0.6; }
-  tr.row-other:hover td { background:rgba(255,255,255,0.015); opacity:1; }
+  tr.row-other:hover td { background:rgba(var(--fg-rgb),0.015); opacity:1; }
   .sub { font-size:0.85em; font-weight:400; text-transform:none; letter-spacing:0; }
   .model-name { font-weight:500; font-size:0.9em; }
   .model-id { font-size:0.75em; color:var(--text-secondary); margin-top:2px; font-family:var(--font-data); }
   .badge { font-size:0.72em; padding:2px 7px; border-radius:10px; font-weight:600; white-space:nowrap; }
-  .badge-official { background:rgba(57,255,20,0.12); color:#39FF14; border:1px solid rgba(57,255,20,0.3); }
-  .badge-other { background:rgba(255,255,255,0.05); color:var(--text-secondary); border:1px solid rgba(255,255,255,0.08); }
-  .credits { color:#f9e2af; }
+  .badge-official { background:rgba(var(--success-rgb),0.12); color:var(--success); border:1px solid rgba(var(--success-rgb),0.3); }
+  .badge-other { background:rgba(var(--fg-rgb),0.05); color:var(--text-secondary); border:1px solid rgba(var(--fg-rgb),0.08); }
+  .credits { color:var(--warning); }
   .cat { font-size:0.72em; padding:2px 7px; border-radius:10px; font-weight:500; }
-  .cat-powerful { background:rgba(255,77,77,0.12); color:#ff8a8a; }
-  .cat-versatile { background:rgba(0,122,255,0.12); color:#6db3ff; }
-  .cat-lightweight { background:rgba(57,255,20,0.10); color:#77dd77; }
-  .cat-legacy { background:rgba(255,255,255,0.05); color:var(--text-secondary); }
+  .cat-powerful { background:rgba(var(--red-soft-rgb),0.12); color:var(--rose-soft); }
+  .cat-versatile { background:rgba(var(--primary-rgb),0.12); color:var(--primary-soft); }
+  .cat-lightweight { background:rgba(var(--success-rgb),0.10); color:var(--green-alt); }
+  .cat-legacy { background:rgba(var(--fg-rgb),0.05); color:var(--text-secondary); }
   .formula-box { background:var(--bg-surface); border:1px solid var(--border); border-radius:8px; padding:20px 24px; margin-bottom:24px; }
   .formula-box h2 { font-size:1em; font-weight:600; margin-bottom:14px; }
-  .formula { font-family:var(--font-data); font-size:0.88em; background:var(--bg-surface-high); padding:12px 16px; border-radius:4px; color:#f9e2af; margin-bottom:10px; white-space:pre; }
+  .formula { font-family:var(--font-data); font-size:0.88em; background:var(--bg-surface-high); padding:12px 16px; border-radius:4px; color:var(--warning); margin-bottom:10px; white-space:pre; }
   .formula-note { font-size:0.82em; color:var(--text-secondary); }
   .footer { text-align:center; padding:16px; color:var(--text-secondary); font-size:0.75em; font-style:italic; }
 </style>
